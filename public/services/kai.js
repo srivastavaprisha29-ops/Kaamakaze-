@@ -1,3 +1,5 @@
+import { localDraft } from './resume.js';
+import { isKaiResponse } from './contracts.js';
 async function generateResume(payload, status, button, online) {
   button.disabled = true;
   status.textContent = 'Working on your resume…';
@@ -24,3 +26,5 @@ async function generateResume(payload, status, button, online) {
   }
 }
 
+
+export { generateResume };

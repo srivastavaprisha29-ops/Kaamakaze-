@@ -1,3 +1,4 @@
+import { fields } from './profile.js';
 function localDraft(profile, target) {
   const words = new Set((target.role + ' ' + target.description).toLowerCase().match(/[a-z0-9+#.]{3,}/g) || []);
   const sections = ['experience', 'projects', 'skills', 'education', 'notes'];
@@ -18,3 +19,5 @@ function newResume(result, target, revision = false) {
   return { ...result, role: target.role, company: target.company, description: target.description, revision, id: crypto.randomUUID(), created: Date.now() };
 }
 
+
+export { localDraft, newResume };

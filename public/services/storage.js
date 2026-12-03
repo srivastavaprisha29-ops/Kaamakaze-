@@ -1,3 +1,4 @@
+import { isWorkspace, isRecord } from './contracts.js';
 const storageKey = 'kaamakaze-workspace-v1';
 let workspaceRecoveryRequired = false;
 function loadWorkspace() {
@@ -40,3 +41,5 @@ function restoreWorkspace(raw) {
   workspaceRecoveryRequired = false;
   return next;
 }
+
+export { storageKey, recoveryKey, workspaceRecoveryRequired, loadWorkspace, saveWorkspace, parseWorkspaceBackup, exportWorkspace, restoreWorkspace };

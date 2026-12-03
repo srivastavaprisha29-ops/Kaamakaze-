@@ -3,3 +3,5 @@ function upsertJob(jobs, job) {
     ? jobs.map(item => item.id === job.id ? job : item)
     : [job, ...jobs];
 }
+
+export { upsertJob };
