@@ -55,3 +55,16 @@ export function snapshotEvidence(records,ids) {
 export function evidenceNotes(records) {
  return records.map(item=>[item.title,item.claim,item.technologies && 'Technologies: '+item.technologies,item.metric && 'Reported outcome: '+item.metric].filter(Boolean).join('\n')).join('\n\n');
 }
+
+/** @param {string} text */
+function numericTokens(text) { return new Set(text.match(/\d+(?:[.,]\d+)*(?:\s*%)?/g)?.map(x=>x.replace(/\s/g,''))||[]); }
+/** @param {string} body @param {Evidence[]} records @param {string} [background] */
+export function reviewClaims(body,records,background='') {
+ const context=[background,evidenceNotes(records)].join('\n');
+ const numbers=numericTokens(context);
+ return body.split(/\r?\n/).map(line=>line.trim()).filter(line=>line.length>=20 && !line.includes('@')).slice(0,200).map(line=>{
+  const matches=rankEvidence(records,line).filter(result=>result.score>=0.35).slice(0,3);
+  const unmatchedNumbers=[...numericTokens(line)].filter(number=>!numbers.has(number));
+  return {line,evidenceIds:matches.map(result=>result.item.id),unmatchedNumbers};
+ });
+}
