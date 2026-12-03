@@ -46,6 +46,7 @@ function workspace(storageSeed = null) {
   vm.runInContext(flatten(readFileSync(new URL('../public/services/applications.js', import.meta.url), 'utf8')), ctx, { filename: 'public/services/applications.js' });
   vm.runInContext(flatten(readFileSync(new URL('../public/services/storage.js', import.meta.url), 'utf8')), ctx, { filename: 'public/services/storage.js' });
   vm.runInContext(flatten(readFileSync(new URL('../public/services/kai.js', import.meta.url), 'utf8')), ctx, { filename: 'public/services/kai.js' });
+  vm.runInContext(flatten(readFileSync(new URL('../public/services/evidence.js', import.meta.url), 'utf8')), ctx, { filename: 'public/services/evidence.js' });
   vm.runInContext(flatten(source), ctx, { filename: 'public/app.js' });
   return { ctx, saved, get, evaluate: expression => vm.runInContext(expression, ctx) };
 }
