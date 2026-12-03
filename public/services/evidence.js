@@ -15,3 +15,28 @@ export function searchEvidence(records,query,category) {
  const term=query.trim().toLowerCase();
  return records.filter(item=>(!category || item.category===category) && [item.title,item.claim,item.source].some(value=>value.toLowerCase().includes(term)));
 }
+
+/** @param {string} value */
+function evidenceTokens(value) {
+ return new Set(value.toLowerCase().match(/[a-z0-9+#.]{2,}/g) || []);
+}
+/** @param {Evidence[]} records @param {string} description */
+export function rankEvidence(records,description) {
+ const target=evidenceTokens(description);
+ return records.map(item=>{
+  const tokens=evidenceTokens(item.title+' '+item.claim);
+  const matched=[...target].filter(word=>tokens.has(word)).sort();
+  return {item,matched,score:target.size?matched.length/target.size:0};
+ }).filter(result=>result.score>0).sort((a,b)=>b.score-a.score || a.item.id.localeCompare(b.item.id));
+}
+/** @param {Evidence[]} records @param {string} title @param {string} claim @param {string} [excludeId] */
+export function duplicateEvidence(records,title,claim,excludeId) {
+ const target=evidenceTokens(title+' '+claim);
+ if(!target.size) return [];
+ return records.filter(item=>{
+  if(item.id===excludeId) return false;
+  const tokens=evidenceTokens(item.title+' '+item.claim);
+  const intersection=[...target].filter(word=>tokens.has(word)).length;
+  return intersection/new Set([...target,...tokens]).size>=0.8;
+ });
+}
