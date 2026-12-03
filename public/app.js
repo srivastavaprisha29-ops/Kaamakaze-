@@ -389,6 +389,7 @@ function renderEvidence() {
   const row=element('article',undefined,'job');
   const copy=element('div');
   copy.append(element('h3',item.title),element('p',item.category),element('p',item.claim),element('small',item.source?'Source reference: '+item.source:'Self-reported · no source reference'));
+  for(const [label,value] of [['Technologies',item.technologies],['Proficiency (self-assessed)',item.proficiency],['Measured outcome',item.metric],['Provenance',item.provenance]]) if(value) copy.append(element('p',label+': '+value));
   row.append(copy,action('Edit →',()=>openEvidence(item)),action('Delete',()=>{if(window.confirm('Delete this evidence record?')) commit({...data,evidence:records.filter(record=>record.id!==item.id)});}));
   list.append(row);
  }

@@ -4,7 +4,7 @@
 /** @typedef {{body:string,sources:string[],mode:string}} Draft */
 /** @typedef {Draft & Target & {id:string,created:number,revision:boolean,previousId?:string}} Resume */
 /** @typedef {{id:string,role:string,company:string,status:string,resumeId?:string,applied?:string,outcome?:string,timeline?:string,feedback?:string}} Application */
-/** @typedef {{id:string,category:string,title:string,claim:string,source:string,created:number,updated:number}} Evidence */
+/** @typedef {{id:string,category:string,title:string,claim:string,source:string,created:number,updated:number,technologies?:string,proficiency?:string,metric?:string,provenance?:string}} Evidence */
 /** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[],evidence?:Evidence[]}} Workspace */
 /** @typedef {Target & {profile:Profile,previous?:string,feedback?:string}} KaiRequest */
 /** @typedef {{body:string,sources:string[]}} KaiResponse */
@@ -79,6 +79,11 @@ export function isEvidence(value) {
  isText(value.title) && !!value.title.trim() && value.title.length <= 160 &&
  isText(value.claim) && !!value.claim.trim() && value.claim.length <= 4000 &&
  isText(value.source) && value.source.length <= 1000 &&
+ optionalTexts(value,['technologies','proficiency','metric','provenance']) &&
+ (value.technologies === undefined || (isText(value.technologies) && value.technologies.length <= 500)) &&
+ (value.metric === undefined || (isText(value.metric) && value.metric.length <= 500)) &&
+ (value.proficiency === undefined || ['','Beginner','Intermediate','Advanced','Expert'].some(level=>level===value.proficiency)) &&
+ (value.provenance === undefined || ['','Self-reported','Source referenced','Externally reviewed (self-reported)'].some(level=>level===value.provenance)) &&
  typeof value.created === 'number' && Number.isFinite(value.created) &&
  typeof value.updated === 'number' && Number.isFinite(value.updated) && value.updated >= value.created;
 }
