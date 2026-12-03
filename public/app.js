@@ -1,4 +1,4 @@
-import {saveEvidence,searchEvidence} from './services/evidence.js';
+import {saveEvidence,searchEvidence,rankEvidence,duplicateEvidence} from './services/evidence.js';
 import { fields, hasBackground } from './services/profile.js';
 import { localDraft, newResume } from './services/resume.js';
 import { upsertJob } from './services/applications.js';
@@ -109,6 +109,7 @@ function render() {
   $('#welcome-name').textContent = name ? ', ' + name : '';
   renderFolders();
   renderEvidence();
+  renderEvidenceRanking();
   const offers = data.jobs.filter(job => ['Offer received', 'Offer accepted'].includes(job.status));
   $('#stats').replaceChildren();
   for (const [label, count] of [['Tracked', data.jobs.length], ['Offers', offers.length], ['Accepted', offers.filter(job => job.status === 'Offer accepted').length]]) {
@@ -361,6 +362,22 @@ $('#backup-restore').onclick = async () => {
   finally { button.disabled = false; }
 };
 let activeEvidence;
+function renderEvidenceRanking() {
+ const list=$('#evidence-ranking');
+ list.replaceChildren();
+ const query=$('#evidence-target').value.trim();
+ if(!query) return;
+ const results=rankEvidence(data.evidence||[],query);
+ if(!results.length) list.append(element('p','No lexical matches found.','empty'));
+ for(const result of results.slice(0,20)) {
+  const row=element('article',undefined,'job');
+  const copy=element('div');
+  copy.append(element('h3',result.item.title),element('p',result.item.claim),element('small',Math.round(result.score*100)+'% target token coverage · '+result.matched.join(', ')));
+  row.append(copy);
+  list.append(row);
+ }
+}
+$('#evidence-target').oninput=renderEvidenceRanking;
 function renderEvidence() {
  const records=data.evidence || [];
  const list=$('#evidence-list');
@@ -387,7 +404,10 @@ $('#evidence-filter').onchange=renderEvidence;
 $('#evidence-form').onsubmit=event=>{
  event.preventDefault();
  try {
-  const evidence=saveEvidence(data.evidence||[],values(event.target),activeEvidence);
+  const input=values(event.target);
+  const duplicates=duplicateEvidence(data.evidence||[],input.title,input.claim,activeEvidence);
+  if(duplicates.length && !window.confirm('Possible duplicate: '+duplicates.slice(0,3).map(item=>item.title).join(', ')+'. Save anyway?')) return;
+  const evidence=saveEvidence(data.evidence||[],input,activeEvidence);
   if(commit({...data,evidence})) {$('#evidence-dialog').close();toast('Evidence saved.');}
  } catch(error){toast(error.message);}
 };
