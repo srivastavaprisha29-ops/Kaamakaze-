@@ -1,4 +1,4 @@
-import {saveEvidence,searchEvidence,rankEvidence,duplicateEvidence,snapshotEvidence,evidenceNotes} from './services/evidence.js';
+import {saveEvidence,searchEvidence,rankEvidence,duplicateEvidence,snapshotEvidence,evidenceNotes,reviewClaims} from './services/evidence.js';
 import { fields, hasBackground } from './services/profile.js';
 import { localDraft, newResume } from './services/resume.js';
 import { upsertJob } from './services/applications.js';
@@ -167,6 +167,14 @@ function openResume(resume) {
   const details = $('#resume-sources');
   details.replaceChildren();
   if(resume.evidenceSnapshot?.length){details.append(element('h3','Evidence supplied at generation'));for(const item of resume.evidenceSnapshot)details.append(element('p',item.title+' · '+item.claim));details.append(element('small','Input provenance only; not proof that each generated claim is supported.'));}
+  if(resume.generationBackground!==undefined || resume.evidenceSnapshot?.length){
+    const review=reviewClaims(resume.body,resume.evidenceSnapshot||[],resume.generationBackground||'');
+    details.append(element('h3','Advisory claim review'),element('p','Lexical associations and unmatched numeric tokens are review prompts, not factual verification.'));
+    for(const item of review){
+      const names=item.evidenceIds.map(id=>resume.evidenceSnapshot?.find(record=>record.id===id)?.title).filter(Boolean);
+      details.append(element('p',item.line+' — '+(names.length?'Possible evidence: '+names.join(', '):'No strong structured evidence match')+(item.unmatchedNumbers.length?' · Review numbers: '+item.unmatchedNumbers.join(', '):'')));
+    }
+  }
   if (labels.length) details.append(element('p', 'Profile sections used: ' + labels.join(', ')));
   const parent = data.resumes.find(item => item.id === resume.previousId);
   if (parent) details.append(action('Open previous version ↗', () => openResume(parent)));
@@ -250,7 +258,7 @@ $('#kai-form').onsubmit = async event => {
   }
   const result = await generate({ ...target, profile }, status, event.submitter);
   if (!result) return;
-  const resume = {...newResume(result, target),evidenceSnapshot};
+  const resume = {...newResume(result, target),evidenceSnapshot,generationBackground:Object.values(profile).join('\n')};
   if (!commit({ ...data, resumes: [resume, ...data.resumes] })) {
     status.textContent = 'The generated resume could not be saved.';
     return;
@@ -314,10 +322,19 @@ $('#revise').onclick = async event => {
   if (!commit({ ...data, jobs: updatedJobs(job) })) return;
   activeJob = job.id;
   const target = { role: job.role, company: job.company, description: old.description };
-  const result = await generate({ ...target, profile: data.profile, previous: old.body, feedback: job.feedback }, status, event.target);
+  const evidenceSnapshot=(old.evidenceSnapshot||[]).map(item=>({...item}));
+  const profile={...data.profile};
+  if(evidenceSnapshot.length){
+    profile.notes=[profile.notes,evidenceNotes(evidenceSnapshot)].filter(Boolean).join('\n\n');
+    if(profile.notes.length>30000){status.textContent='Prior evidence exceeds notes limit.';return;}
+    if(online && !window.confirm('Send prior evidence text and resume to Kai AI provider?')) return;
+  }
+  const result = await generate({ ...target, profile, previous: old.body, feedback: job.feedback }, status, event.target);
   if (!result) return;
   const resume = newResume(result, target, true);
   resume.previousId = old.id;
+  resume.evidenceSnapshot=evidenceSnapshot;
+  resume.generationBackground=Object.values(profile).join('\n');
   if (!commit({ ...data, resumes: [resume, ...data.resumes] })) {
     status.textContent = 'The revised resume could not be saved.';
     return;
