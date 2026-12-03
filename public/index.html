@@ -41,6 +41,14 @@
  <div class="section-title"><div><p class="eyebrow">APPLICATION TRACKER</p><h2>Achievements<span>.</span></h2></div><button class="button" id="job-open">Add job <span>→</span></button></div>
  <div class="stats" id="stats"></div><div id="job-list"></div>
 </section>
+<section class="archive" id="workspace-backup">
+ <div class="section-title"><div><p class="eyebrow">DATA PORTABILITY</p><h2>Workspace backup<span>.</span></h2></div></div>
+ <p>Backups contain private profile and application information. Keep them somewhere secure.</p>
+ <p id="backup-status" role="status"></p>
+ <div class="actions"><button id="backup-export" class="outline" type="button">Export workspace</button><button id="backup-original" class="outline" type="button">Download original data</button><button id="backup-previous" class="outline" type="button">Download recovery copy</button><button id="backup-clear" class="outline" type="button">Clear recovery copy</button></div>
+ <label>Restore from JSON backup<input id="backup-file" type="file" accept=".json,application/json"></label>
+ <button id="backup-restore" class="button" type="button">Restore workspace</button>
+</section>
 </main>
 <footer><a class="brand" href="#home"><span>✳</span> KAAMAKAZE</a><small>Workspace data stays in this browser.</small></footer>
 <dialog id="profile-dialog" class="drawer"><header><h2>Your profile</h2><button class="close" data-close aria-label="Close profile">×</button></header>

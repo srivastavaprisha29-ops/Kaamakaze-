@@ -312,7 +312,49 @@ $('#revise').onclick = async event => {
   toast('Revision saved in a new folder.');
 };
 
+function downloadBackup(raw, filename) {
+  if (raw === null) throw new Error('No saved data available.');
+  const url = URL.createObjectURL(new Blob([raw], {type:'application/json'}));
+  const link = element('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function backupAction(fn) {
+  try { fn(); } catch (error) { $('#backup-status').textContent = error.message; }
+}
+$('#backup-export').onclick = () => backupAction(() => {
+  if (workspaceRecoveryRequired) throw new Error('Download original data instead; workspace needs recovery.');
+  downloadBackup(exportWorkspace(data), 'kaamakaze-backup.json');
+});
+$('#backup-original').onclick = () => backupAction(() => downloadBackup(localStorage.getItem(storageKey), 'kaamakaze-original.json'));
+$('#backup-previous').onclick = () => backupAction(() => downloadBackup(localStorage.getItem(recoveryKey), 'kaamakaze-recovery.json'));
+$('#backup-clear').onclick = () => backupAction(() => {
+  if (window.confirm('Clear the previous recovery copy? Download it first.')) {
+    localStorage.removeItem(recoveryKey);
+    $('#backup-status').textContent = 'Recovery copy cleared.';
+  }
+});
+$('#backup-restore').onclick = async () => {
+  const status = $('#backup-status');
+  const button = $('#backup-restore');
+  const file = $('#backup-file').files?.[0];
+  if (!file) { status.textContent = 'Choose a JSON backup first.'; return; }
+  if (file.size > 20 * 1024 * 1024) { status.textContent = 'Backup exceeds 20 MB.'; return; }
+  button.disabled = true;
+  try {
+    const raw = await file.text();
+    const candidate = parseWorkspaceBackup(raw);
+    if (!window.confirm('Replace workspace with ' + candidate.resumes.length + ' resumes and ' + candidate.jobs.length + ' applications? Current saved data will be kept as a recovery copy.')) return;
+    data = restoreWorkspace(raw);
+    render();
+    status.textContent = 'Workspace restored.';
+  } catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+};
 render();
+if (workspaceRecoveryRequired) $('#backup-status').textContent = 'Recovery required. Download original data or restore a valid backup.';
 if (workspaceRecoveryRequired) toast('Saved workspace is unreadable. Original data is preserved; recover it before saving.');
 fetch('api/status', { signal: AbortSignal.timeout(4000) })
   .then(response => response.ok ? response.json() : null)
