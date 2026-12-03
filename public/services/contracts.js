@@ -1,0 +1,50 @@
+// @ts-check
+/** @typedef {Partial<Record<'name'|'contact'|'education'|'experience'|'projects'|'skills'|'notes', string>>} Profile */
+/** @typedef {{role:string, company?:string, description:string}} Target */
+/** @typedef {{body:string,sources:string[],mode:string}} Draft */
+/** @typedef {Draft & Target & {id:string,created:number,revision:boolean,previousId?:string}} Resume */
+/** @typedef {{id:string,role:string,company:string,status:string,resumeId?:string,applied?:string,outcome?:string,timeline?:string,feedback?:string}} Application */
+/** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[]}} Workspace */
+/** @typedef {Target & {profile:Profile,previous?:string,feedback?:string}} KaiRequest */
+/** @typedef {{body:string,sources:string[]}} KaiResponse */
+/** @param {unknown} value @returns {value is Record<string, unknown>} */
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+/** @param {unknown} value @returns {value is string} */
+function isText(value) { return typeof value === 'string'; }
+/** @param {Record<string,unknown>} value @param {string[]} keys */
+function optionalTexts(value, keys) {
+  return keys.every(key => value[key] === undefined || isText(value[key]));
+}
+/** @param {unknown} value @returns {value is Profile} */
+function isProfile(value) {
+  return isRecord(value) && optionalTexts(value,['name','contact','education','experience','projects','skills','notes']);
+}
+/** @param {unknown} value @returns {value is KaiResponse} */
+function isKaiResponse(value) {
+  return isRecord(value) && isText(value.body) && value.body.trim().length > 0 &&
+    value.body.length <= 30000 && Array.isArray(value.sources) && value.sources.every(isText);
+}
+/** @param {unknown} value @returns {value is Resume} */
+function isResume(value) {
+  return isRecord(value) && isText(value.id) && !!value.id && isText(value.role) &&
+    isText(value.description) && isText(value.body) && Array.isArray(value.sources) &&
+    value.sources.every(isText) && isText(value.mode) && typeof value.revision === 'boolean' &&
+    typeof value.created === 'number' && Number.isFinite(value.created) &&
+    optionalTexts(value,['company','previousId']);
+}
+/** @param {unknown} value @returns {value is Application} */
+function isApplication(value) {
+  return isRecord(value) && isText(value.id) && !!value.id && isText(value.role) &&
+    isText(value.company) && isText(value.status) &&
+    optionalTexts(value,['resumeId','applied','outcome','timeline','feedback']);
+}
+/** @param {unknown} value @returns {value is Workspace} */
+function isWorkspace(value) {
+  return isRecord(value) && isProfile(value.profile) &&
+    Array.isArray(value.resumes) && value.resumes.every(isResume) &&
+    Array.isArray(value.jobs) && value.jobs.every(isApplication) &&
+    new Set(value.resumes.map(item=>item.id)).size === value.resumes.length &&
+    new Set(value.jobs.map(item=>item.id)).size === value.jobs.length;
+}
