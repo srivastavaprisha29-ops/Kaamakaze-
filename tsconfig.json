@@ -15,6 +15,9 @@
   "files": [
     "public/services/contracts.js",
     "public/services/profile.js",
-    "public/services/applications.js"
+    "public/services/applications.js",
+    "public/services/resume.js",
+    "public/services/storage.js",
+    "public/services/kai.js"
   ]
 }
