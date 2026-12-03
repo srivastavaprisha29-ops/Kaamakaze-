@@ -109,3 +109,22 @@ test('invalid writes and duplicate IDs are rejected', () => {
   assert.equal(w.evaluate('commit({profile:{name:12},resumes:[],jobs:[]})'), false);
   assert.equal(w.evaluate('isWorkspace({profile:{},resumes:[],jobs:[{id:"a",role:"R",company:"C",status:"Applied"},{id:"a",role:"R",company:"C",status:"Applied"}]})'), false);
 });
+
+test('versioned and legacy backups restore without discarding original data', () => {
+  const w = workspace('{"profile":{"name":"Original"},"resumes":[],"jobs":[]}');
+  const raw = w.evaluate('exportWorkspace({profile:{name:"Restored"},resumes:[],jobs:[]})');
+  assert.equal(JSON.parse(raw).schemaVersion,1);
+  w.ctx.backup = raw;
+  assert.equal(w.evaluate('restoreWorkspace(backup).profile.name'),'Restored');
+  assert.equal(JSON.parse(w.saved.get('kaamakaze-workspace-v1-recovery')).profile.name,'Original');
+  assert.throws(()=>w.evaluate('restoreWorkspace(backup)'),/recovery copy/);
+  assert.equal(w.evaluate('parseWorkspaceBackup(JSON.stringify({profile:{},resumes:[],jobs:[]})).jobs.length'),0);
+});
+test('invalid restore leaves original untouched and corrupt data can be recovered', () => {
+  const w = workspace('{bad');
+  assert.throws(()=>w.evaluate('restoreWorkspace("{}")'));
+  assert.equal(w.saved.get('kaamakaze-workspace-v1'),'{bad');
+  w.evaluate('restoreWorkspace(JSON.stringify({profile:{name:"Recovered"},resumes:[],jobs:[]}))');
+  assert.equal(w.evaluate('workspaceRecoveryRequired'),false);
+  assert.equal(w.saved.get('kaamakaze-workspace-v1-recovery'),'{bad');
+});
