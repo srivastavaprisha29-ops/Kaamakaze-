@@ -1,4 +1,6 @@
 import { createServer } from 'node:http';
+import { readConfig } from './server/config.mjs';
+import { observeRequest } from './server/logging.mjs';
 import { send } from './server/http.mjs';
 import { createKaiHandler } from './server/kai.mjs';
 import { readFile } from 'node:fs/promises';
@@ -10,8 +12,7 @@ try {
 } catch (error) {
   if (error.code !== 'ENOENT') throw new Error('Could not load .env.local.');
 }
-const apiKey = process.env.OPENAI_API_KEY?.trim();
-const model = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
+const {apiKey,model,port,host,environment} = readConfig();
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
@@ -26,10 +27,12 @@ const assets = new Map([
 ]);
 const generate = createKaiHandler({ apiKey, model });
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
+  try {
   const path = req.url.split('?')[0];
+  observeRequest(req,res,assets.has(path) ? 'asset' : path === '/api/status' ? 'status' : path === '/api/resume' ? 'resume' : 'unknown');
   if (req.method === 'GET' && path === '/api/status') return send(res, 200, { ai: Boolean(apiKey) });
-  if (req.method === 'POST' && path === '/api/resume') return generate(req, res);
+  if (req.method === 'POST' && path === '/api/resume') return await generate(req, res);
   const asset = assets.get(path);
   if (req.method !== 'GET' || !asset) return send(res, 404, { error: 'Not found.' });
   try {
@@ -43,6 +46,9 @@ createServer(async (req, res) => {
   } catch {
     send(res, 500, { error: 'Workspace could not load.' });
   }
-}).listen(process.env.PORT || 3000, process.env.HOST || '127.0.0.1', () => {
-  console.log('Kaamakaze is running on port ' + (process.env.PORT || 3000));
+  } catch {
+    if (!res.headersSent) send(res,500,{error:'Unexpected workspace error.'});
+    else res.destroy();
+  }
 });
+server.listen(port,host,()=>console.log(JSON.stringify({event:'server_started',environment,port:server.address().port})));
