@@ -4,7 +4,8 @@
 /** @typedef {{body:string,sources:string[],mode:string}} Draft */
 /** @typedef {Draft & Target & {id:string,created:number,revision:boolean,previousId?:string}} Resume */
 /** @typedef {{id:string,role:string,company:string,status:string,resumeId?:string,applied?:string,outcome?:string,timeline?:string,feedback?:string}} Application */
-/** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[]}} Workspace */
+/** @typedef {{id:string,category:string,title:string,claim:string,source:string,created:number,updated:number}} Evidence */
+/** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[],evidence?:Evidence[]}} Workspace */
 /** @typedef {Target & {profile:Profile,previous?:string,feedback?:string}} KaiRequest */
 /** @typedef {{body:string,sources:string[]}} KaiResponse */
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
@@ -43,6 +44,7 @@ function isApplication(value) {
 /** @param {unknown} value @returns {value is Workspace} */
 function isWorkspace(value) {
   return isRecord(value) && isProfile(value.profile) &&
+    (value.evidence === undefined || (Array.isArray(value.evidence) && value.evidence.length <= 1000 && value.evidence.every(isEvidence) && new Set(value.evidence.map(item=>item.id)).size === value.evidence.length)) &&
     Array.isArray(value.resumes) && value.resumes.every(isResume) &&
     Array.isArray(value.jobs) && value.jobs.every(isApplication) &&
     new Set(value.resumes.map(item=>item.id)).size === value.resumes.length &&
@@ -68,4 +70,15 @@ export function isKaiRequest(value) {
       return field === undefined || (isText(field) && field.length <= limit);
     }) &&
     (!!value.previous || Object.entries(profile).some(([key,field]) => Object.hasOwn(profileLimits,key) && key !== 'name' && key !== 'contact' && !!field?.trim()));
+}
+
+export const evidenceCategories = Object.freeze(['Education','Experience','Project','Skill','Certification','Award','Research','Other']);
+/** @param {unknown} value @returns {value is Evidence} */
+export function isEvidence(value) {
+ return isRecord(value) && isText(value.id) && !!value.id && isText(value.category) && evidenceCategories.includes(value.category) &&
+ isText(value.title) && !!value.title.trim() && value.title.length <= 160 &&
+ isText(value.claim) && !!value.claim.trim() && value.claim.length <= 4000 &&
+ isText(value.source) && value.source.length <= 1000 &&
+ typeof value.created === 'number' && Number.isFinite(value.created) &&
+ typeof value.updated === 'number' && Number.isFinite(value.updated) && value.updated >= value.created;
 }

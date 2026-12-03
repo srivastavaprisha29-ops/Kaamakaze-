@@ -8,7 +8,7 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<header class="top"><a class="brand" href="#home"><span>✳</span> KAAMAKAZE</a><nav aria-label="Workspace"><a href="#kai">Kai</a><a href="#folders">Folders</a><a href="#achievements">Achievements</a><button id="profile-open" class="outline">Profile ↗</button></nav></header>
+<header class="top"><a class="brand" href="#home"><span>✳</span> KAAMAKAZE</a><nav aria-label="Workspace"><a href="#kai">Kai</a><a href="#folders">Folders</a><a href="#evidence">Evidence</a><a href="#achievements">Achievements</a><button id="profile-open" class="outline">Profile ↗</button></nav></header>
 <main>
 <section class="hero" id="home">
  <div><p class="eyebrow">YOUR RESUME WORKSPACE</p><h1>Welcome<span id="welcome-name"></span><em>.</em></h1><p>Build a resume for the role you want. Keep every version in your workspace.</p><a class="button" href="#kai">Create with Kai <span>↘</span></a></div>
@@ -31,6 +31,11 @@
  </div>
  <div id="folder-list"></div>
 </section>
+<section id="evidence" class="archive">
+<div class="section-title"><div><p class="eyebrow">MASTER PROFESSIONAL PROFILE</p><h2>Evidence library<span>.</span></h2></div><button id="evidence-open" class="button" type="button">Add evidence</button></div>
+<p>Record accomplishments and source references. These are self-reported, not independently verified. Evidence stays local and is not yet sent to Kai.</p>
+<div class="archive-tools"><label>Search evidence<input id="evidence-search" type="search"></label><label>Category<select id="evidence-filter"><option value="">All categories</option><option>Education</option><option>Experience</option><option>Project</option><option>Skill</option><option>Certification</option><option>Award</option><option>Research</option><option>Other</option></select></label></div>
+<p id="evidence-count" role="status"></p><div id="evidence-list"></div></section>
 <section id="achievements" class="tracker">
  <div class="section-title"><div><p class="eyebrow">APPLICATION TRACKER</p><h2>Achievements<span>.</span></h2></div><button class="button" id="job-open">Add job <span>→</span></button></div>
  <div class="stats" id="stats"></div><div id="job-list"></div>
@@ -60,6 +65,7 @@
  <div id="feedback-fields" hidden><label>Feedback <small>optional</small><textarea name="feedback" maxlength="5000" rows="4" placeholder="What did you hear back?"></textarea></label><p id="revision-status" class="notice" role="status"></p><button class="outline" id="revise" type="button">Revise with Kai ✦</button></div>
  <button class="button" type="submit">Save application</button></form>
 </dialog>
+<dialog id="evidence-dialog" class="drawer"><header><h2>Evidence record</h2><button class="close" data-close aria-label="Close evidence">×</button></header><form id="evidence-form"><label>Category<select name="category"><option>Education</option><option>Experience</option><option>Project</option><option>Skill</option><option>Certification</option><option>Award</option><option>Research</option><option>Other</option></select></label><label>Title<input name="title" required maxlength="160"></label><label>Accomplishment or skill<textarea name="claim" required maxlength="4000" rows="5"></textarea></label><label>Source reference (optional)<input name="source" maxlength="1000" placeholder="Repository, certificate or document reference"></label><button class="button" type="submit">Save evidence</button></form></dialog>
 <div id="toast" role="status"></div><pre id="print-copy"></pre>
 </body>
 </html>

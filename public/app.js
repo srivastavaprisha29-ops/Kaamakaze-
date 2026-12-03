@@ -1,3 +1,4 @@
+import {saveEvidence,searchEvidence} from './services/evidence.js';
 import { fields, hasBackground } from './services/profile.js';
 import { localDraft, newResume } from './services/resume.js';
 import { upsertJob } from './services/applications.js';
@@ -107,6 +108,7 @@ function render() {
   const name = data.profile.name?.split(/\s+/)[0];
   $('#welcome-name').textContent = name ? ', ' + name : '';
   renderFolders();
+  renderEvidence();
   const offers = data.jobs.filter(job => ['Offer received', 'Offer accepted'].includes(job.status));
   $('#stats').replaceChildren();
   for (const [label, count] of [['Tracked', data.jobs.length], ['Offers', offers.length], ['Accepted', offers.filter(job => job.status === 'Offer accepted').length]]) {
@@ -357,6 +359,37 @@ $('#backup-restore').onclick = async () => {
     status.textContent = 'Workspace restored.';
   } catch (error) { status.textContent = error.message; }
   finally { button.disabled = false; }
+};
+let activeEvidence;
+function renderEvidence() {
+ const records=data.evidence || [];
+ const list=$('#evidence-list');
+ list.replaceChildren();
+ const matching=searchEvidence(records,$('#evidence-search').value,$('#evidence-filter').value);
+ $('#evidence-count').textContent=matching.length+' of '+records.length+' records';
+ if(!matching.length) list.append(element('p','No matching evidence records.','empty'));
+ for(const item of matching) {
+  const row=element('article',undefined,'job');
+  const copy=element('div');
+  copy.append(element('h3',item.title),element('p',item.category),element('p',item.claim),element('small',item.source?'Source reference: '+item.source:'Self-reported · no source reference'));
+  row.append(copy,action('Edit →',()=>openEvidence(item)),action('Delete',()=>{if(window.confirm('Delete this evidence record?')) commit({...data,evidence:records.filter(record=>record.id!==item.id)});}));
+  list.append(row);
+ }
+}
+function openEvidence(item) {
+ activeEvidence=item?.id;
+ fill($('#evidence-form'),item);
+ $('#evidence-dialog').showModal();
+}
+$('#evidence-open').onclick=()=>openEvidence();
+$('#evidence-search').oninput=renderEvidence;
+$('#evidence-filter').onchange=renderEvidence;
+$('#evidence-form').onsubmit=event=>{
+ event.preventDefault();
+ try {
+  const evidence=saveEvidence(data.evidence||[],values(event.target),activeEvidence);
+  if(commit({...data,evidence})) {$('#evidence-dialog').close();toast('Evidence saved.');}
+ } catch(error){toast(error.message);}
 };
 render();
 if (workspaceRecoveryRequired) $('#backup-status').textContent = 'Recovery required. Download original data or restore a valid backup.';

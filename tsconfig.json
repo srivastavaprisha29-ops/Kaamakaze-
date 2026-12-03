@@ -18,6 +18,7 @@
     "public/services/applications.js",
     "public/services/resume.js",
     "public/services/storage.js",
-    "public/services/kai.js"
+    "public/services/kai.js",
+    "public/services/evidence.js"
   ]
 }
