@@ -1,4 +1,4 @@
-import {saveEvidence,searchEvidence,rankEvidence,duplicateEvidence} from './services/evidence.js';
+import {saveEvidence,searchEvidence,rankEvidence,duplicateEvidence,snapshotEvidence,evidenceNotes} from './services/evidence.js';
 import { fields, hasBackground } from './services/profile.js';
 import { localDraft, newResume } from './services/resume.js';
 import { upsertJob } from './services/applications.js';
@@ -110,6 +110,7 @@ function render() {
   renderFolders();
   renderEvidence();
   renderEvidenceRanking();
+  renderKaiEvidence();
   const offers = data.jobs.filter(job => ['Offer received', 'Offer accepted'].includes(job.status));
   $('#stats').replaceChildren();
   for (const [label, count] of [['Tracked', data.jobs.length], ['Offers', offers.length], ['Accepted', offers.filter(job => job.status === 'Offer accepted').length]]) {
@@ -165,6 +166,7 @@ function openResume(resume) {
   const labels = resume.sources.map(key => fields[key]?.[0]).filter(Boolean);
   const details = $('#resume-sources');
   details.replaceChildren();
+  if(resume.evidenceSnapshot?.length){details.append(element('h3','Evidence supplied at generation'));for(const item of resume.evidenceSnapshot)details.append(element('p',item.title+' · '+item.claim));details.append(element('small','Input provenance only; not proof that each generated claim is supported.'));}
   if (labels.length) details.append(element('p', 'Profile sections used: ' + labels.join(', ')));
   const parent = data.resumes.find(item => item.id === resume.previousId);
   if (parent) details.append(action('Open previous version ↗', () => openResume(parent)));
@@ -235,13 +237,20 @@ $('#kai-form').onsubmit = async event => {
     if (!commit({ ...data, profile })) return;
     form.elements.notes.value = '';
   }
+  let evidenceSnapshot;
+  try { evidenceSnapshot=snapshotEvidence(data.evidence||[],[...selectedEvidenceIds]); } catch(error){status.textContent=error.message;return;}
+  if(evidenceSnapshot.length){
+   profile.notes=[profile.notes,evidenceNotes(evidenceSnapshot)].filter(Boolean).join('\n\n');
+   if(profile.notes.length>30000){status.textContent='Selected evidence exceeds the profile notes limit. Select fewer records.';return;}
+   if(online && !window.confirm('Send selected evidence text and profile inputs to Kai AI provider?')) return;
+  }
   if (!hasBackground(profile)) {
     status.textContent = 'Add profile notes or save your background in Profile first.';
     return;
   }
   const result = await generate({ ...target, profile }, status, event.submitter);
   if (!result) return;
-  const resume = newResume(result, target);
+  const resume = {...newResume(result, target),evidenceSnapshot};
   if (!commit({ ...data, resumes: [resume, ...data.resumes] })) {
     status.textContent = 'The generated resume could not be saved.';
     return;
@@ -356,12 +365,25 @@ $('#backup-restore').onclick = async () => {
     const candidate = parseWorkspaceBackup(raw);
     if (!window.confirm('Replace workspace with ' + candidate.resumes.length + ' resumes and ' + candidate.jobs.length + ' applications? Current saved data will be kept as a recovery copy.')) return;
     data = restoreWorkspace(raw);
+    selectedEvidenceIds.clear();
     render();
     status.textContent = 'Workspace restored.';
   } catch (error) { status.textContent = error.message; }
   finally { button.disabled = false; }
 };
 let activeEvidence;
+const selectedEvidenceIds=new Set();
+function renderKaiEvidence() {
+ const list=$('#kai-evidence-list');
+ list.replaceChildren();
+ for(const item of data.evidence||[]) {
+  const label=element('label');
+  const input=element('input'); input.type='checkbox'; input.checked=selectedEvidenceIds.has(item.id);
+  input.onchange=()=>{if(input.checked) {if(selectedEvidenceIds.size>=20){input.checked=false;toast('Select at most 20 records.');return;}selectedEvidenceIds.add(item.id);}else selectedEvidenceIds.delete(item.id);};
+  label.append(input,element('span',item.title+' · '+item.category));list.append(label);
+ }
+}
+$('#recommend-evidence').onclick=()=>{selectedEvidenceIds.clear();const target=$('#kai-form').elements.description.value;for(const result of rankEvidence(data.evidence||[],target).slice(0,10)) selectedEvidenceIds.add(result.item.id);renderKaiEvidence();};
 function renderEvidenceRanking() {
  const list=$('#evidence-ranking');
  list.replaceChildren();

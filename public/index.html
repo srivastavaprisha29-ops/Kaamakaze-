@@ -20,7 +20,7 @@
   <div class="pair"><label>Target role<input name="role" required maxlength="120" placeholder="e.g. Machine Learning Intern"></label><label>Company <small>optional</small><input name="company" maxlength="120" placeholder="e.g. Acme"></label></div>
   <label>Job description<textarea name="description" required maxlength="10000" rows="4" placeholder="Paste the posting here"></textarea></label>
   <label>New profile notes <small>optional · saved to your profile</small><textarea name="notes" maxlength="8000" rows="3" placeholder="Add experience, projects, skills, or education"></textarea></label>
-  <button class="button yellow" type="submit">Generate resume ✦</button><p class="notice" id="kai-status" role="status"></p>
+  <fieldset><legend>Optional evidence for this resume</legend><p>Choose up to 20 records. Selected claims, titles, technologies and outcomes will be included in generation inputs. Source references and proficiency labels stay local. If Kai AI is connected, selected text is sent to its provider.</p><button id="recommend-evidence" type="button" class="outline">Recommend matching evidence</button><div id="kai-evidence-list"></div></fieldset><button class="button yellow" type="submit">Generate resume ✦</button><p class="notice" id="kai-status" role="status"></p>
  </form>
 </section>
 <section id="folders" class="archive">

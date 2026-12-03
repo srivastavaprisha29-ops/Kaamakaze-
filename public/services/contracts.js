@@ -2,7 +2,7 @@
 /** @typedef {Partial<Record<'name'|'contact'|'education'|'experience'|'projects'|'skills'|'notes', string>>} Profile */
 /** @typedef {{role:string, company?:string, description:string}} Target */
 /** @typedef {{body:string,sources:string[],mode:string}} Draft */
-/** @typedef {Draft & Target & {id:string,created:number,revision:boolean,previousId?:string}} Resume */
+/** @typedef {Draft & Target & {id:string,created:number,revision:boolean,previousId?:string,evidenceSnapshot?:Evidence[]}} Resume */
 /** @typedef {{id:string,role:string,company:string,status:string,resumeId?:string,applied?:string,outcome?:string,timeline?:string,feedback?:string}} Application */
 /** @typedef {{id:string,category:string,title:string,claim:string,source:string,created:number,updated:number,technologies?:string,proficiency?:string,metric?:string,provenance?:string}} Evidence */
 /** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[],evidence?:Evidence[]}} Workspace */
@@ -33,7 +33,7 @@ function isResume(value) {
     isText(value.description) && isText(value.body) && Array.isArray(value.sources) &&
     value.sources.every(isText) && isText(value.mode) && typeof value.revision === 'boolean' &&
     typeof value.created === 'number' && Number.isFinite(value.created) &&
-    optionalTexts(value,['company','previousId']);
+    optionalTexts(value,['company','previousId']) && (value.evidenceSnapshot === undefined || (Array.isArray(value.evidenceSnapshot) && value.evidenceSnapshot.length <= 20 && value.evidenceSnapshot.every(isEvidence) && new Set(value.evidenceSnapshot.map(item=>item.id)).size===value.evidenceSnapshot.length));
 }
 /** @param {unknown} value @returns {value is Application} */
 function isApplication(value) {
