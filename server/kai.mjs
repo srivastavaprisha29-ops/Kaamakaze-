@@ -1,3 +1,4 @@
+import { isRecord, isKaiResponse } from '../public/services/contracts.js';
 import { send } from './http.mjs';
 import { readInput } from './validation.mjs';
 
@@ -52,9 +53,11 @@ return async function generate(req, res) {
     const choice = result.choices?.[0];
     if (choice?.finish_reason !== 'stop') throw new Error('Incomplete resume.');
     const output = JSON.parse(choice.message.content);
-    if (typeof output.body !== 'string' || !output.body.trim() || output.body.length > 30000 || !Array.isArray(output.sources)) throw new Error('Invalid provider response.');
+    if (!isRecord(output) || !Array.isArray(output.sources)) throw new Error('Invalid provider response.');
     const sources = [...new Set(output.sources.filter(key => typeof key === 'string' && Object.hasOwn(input.profile, key)))];
-    return send(res, 200, { body: output.body.trim(), sources });
+    const normalized = { body: output.body, sources };
+    if (!isKaiResponse(normalized)) throw new Error('Invalid provider response.');
+    return send(res, 200, { body: normalized.body.trim(), sources });
   } catch {
     return send(res, 502, { error: 'Kai could not finish this resume. Try again.' });
   } finally {
