@@ -48,3 +48,5 @@ function isWorkspace(value) {
     new Set(value.resumes.map(item=>item.id)).size === value.resumes.length &&
     new Set(value.jobs.map(item=>item.id)).size === value.jobs.length;
 }
+
+export { isRecord, isText, isProfile, isKaiResponse, isResume, isApplication, isWorkspace };

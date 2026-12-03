@@ -11,3 +11,5 @@ function hasBackground(profile) {
   return ['education', 'experience', 'projects', 'skills', 'notes'].some(key => profile[key]);
 }
 
+
+export { fields, hasBackground };

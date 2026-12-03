@@ -1,3 +1,8 @@
+import { fields, hasBackground } from './services/profile.js';
+import { localDraft, newResume } from './services/resume.js';
+import { upsertJob } from './services/applications.js';
+import { storageKey, recoveryKey, workspaceRecoveryRequired, loadWorkspace, saveWorkspace, parseWorkspaceBackup, exportWorkspace, restoreWorkspace } from './services/storage.js';
+import { generateResume } from './services/kai.js';
 'use strict';
 
 const $ = selector => document.querySelector(selector);

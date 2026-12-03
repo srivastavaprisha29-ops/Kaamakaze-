@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
+const flatten = source => source.replace(/^import .*;$/gm, '').replace(/^export \{.*\};$/gm, '');
 const source = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 function workspace(storageSeed = null) {
   const saved = new Map();
@@ -39,13 +40,13 @@ function workspace(storageSeed = null) {
   get('#profile-form').elements = {};
   get('#job-form').elements = { status: { value: 'Planning' }, resumeId: node() };
   vm.createContext(ctx);
-  vm.runInContext(readFileSync(new URL('../public/services/contracts.js', import.meta.url), 'utf8'), ctx);
-  vm.runInContext(readFileSync(new URL('../public/services/profile.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/profile.js' });
-  vm.runInContext(readFileSync(new URL('../public/services/resume.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/resume.js' });
-  vm.runInContext(readFileSync(new URL('../public/services/applications.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/applications.js' });
-  vm.runInContext(readFileSync(new URL('../public/services/storage.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/storage.js' });
-  vm.runInContext(readFileSync(new URL('../public/services/kai.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/kai.js' });
-  vm.runInContext(source, ctx, { filename: 'public/app.js' });
+  vm.runInContext(flatten(readFileSync(new URL('../public/services/contracts.js', import.meta.url), 'utf8')), ctx);
+  vm.runInContext(flatten(readFileSync(new URL('../public/services/profile.js', import.meta.url), 'utf8')), ctx, { filename: 'public/services/profile.js' });
+  vm.runInContext(flatten(readFileSync(new URL('../public/services/resume.js', import.meta.url), 'utf8')), ctx, { filename: 'public/services/resume.js' });
+  vm.runInContext(flatten(readFileSync(new URL('../public/services/applications.js', import.meta.url), 'utf8')), ctx, { filename: 'public/services/applications.js' });
+  vm.runInContext(flatten(readFileSync(new URL('../public/services/storage.js', import.meta.url), 'utf8')), ctx, { filename: 'public/services/storage.js' });
+  vm.runInContext(flatten(readFileSync(new URL('../public/services/kai.js', import.meta.url), 'utf8')), ctx, { filename: 'public/services/kai.js' });
+  vm.runInContext(flatten(source), ctx, { filename: 'public/app.js' });
   return { ctx, saved, get, evaluate: expression => vm.runInContext(expression, ctx) };
 }
 test('local drafts use supplied evidence only, track sources and rank skill lines', () => {
