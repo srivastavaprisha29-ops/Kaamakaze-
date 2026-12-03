@@ -1,0 +1,13 @@
+{
+  "name": "kaamakaze",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:check": "node --check server.mjs && node --check public/app.js && node --test tests/*.test.mjs"
+  }
+}
