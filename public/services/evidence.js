@@ -40,3 +40,18 @@ export function duplicateEvidence(records,title,claim,excludeId) {
   return intersection/new Set([...target,...tokens]).size>=0.8;
  });
 }
+
+/** @param {Evidence[]} records @param {string[]} ids */
+export function snapshotEvidence(records,ids) {
+ const unique=[...new Set(ids)];
+ if(unique.length>20) throw new Error('Select at most 20 evidence records.');
+ return unique.map(id=>{
+  const item=records.find(record=>record.id===id);
+  if(!item) throw new Error('Selected evidence no longer exists.');
+  return {...item};
+ });
+}
+/** @param {Evidence[]} records */
+export function evidenceNotes(records) {
+ return records.map(item=>[item.title,item.claim,item.technologies && 'Technologies: '+item.technologies,item.metric && 'Reported outcome: '+item.metric].filter(Boolean).join('\n')).join('\n\n');
+}
