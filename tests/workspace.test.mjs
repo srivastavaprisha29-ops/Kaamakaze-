@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const flatten = source => source.replace(/^import .*;$/gm, '').replace(/^export \{.*\};$/gm, '');
+const flatten = source => source.replace(/^import .*;$/gm, '').replace(/^export \{.*\};$/gm, '').replace(/^export (?=(?:const|let|function|class)\b)/gm, '');
 const source = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 function workspace(storageSeed = null) {
   const saved = new Map();

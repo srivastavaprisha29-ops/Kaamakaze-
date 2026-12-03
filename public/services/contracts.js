@@ -50,3 +50,22 @@ function isWorkspace(value) {
 }
 
 export { isRecord, isText, isProfile, isKaiResponse, isResume, isApplication, isWorkspace };
+
+export const profileLimits = Object.freeze({name:120,contact:400,education:8000,experience:8000,projects:8000,skills:8000,notes:30000});
+export const targetLimits = Object.freeze({role:120,company:120,description:10000,previous:30000,feedback:5000});
+/** @param {unknown} value @returns {value is KaiRequest} */
+export function isKaiRequest(value) {
+  if (!isRecord(value) || !isProfile(value.profile)) return false;
+  const profile = value.profile;
+  return isText(value.role) && !!value.role.trim() &&
+    isText(value.description) && !!value.description.trim() &&
+    Object.entries(targetLimits).every(([key,limit]) => {
+      const field = value[key];
+      return field === undefined || (isText(field) && field.length <= limit);
+    }) &&
+    Object.entries(profileLimits).every(([key,limit]) => {
+      const field = /** @type {Record<string,unknown>} */ (profile)[key];
+      return field === undefined || (isText(field) && field.length <= limit);
+    }) &&
+    (!!value.previous || Object.entries(profile).some(([key,field]) => Object.hasOwn(profileLimits,key) && key !== 'name' && key !== 'contact' && !!field?.trim()));
+}

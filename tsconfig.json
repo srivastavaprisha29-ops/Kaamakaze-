@@ -8,9 +8,13 @@
     "lib": [
       "ES2022",
       "DOM"
-    ]
+    ],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext"
   },
   "files": [
-    "public/services/contracts.js"
+    "public/services/contracts.js",
+    "public/services/profile.js",
+    "public/services/applications.js"
   ]
 }
