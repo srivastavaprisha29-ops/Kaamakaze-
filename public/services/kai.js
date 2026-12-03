@@ -14,6 +14,7 @@ async function generateResume(payload, status, button, online) {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Kai could not generate a resume.');
+    if (!isKaiResponse(result)) throw new Error('Kai returned an invalid resume.');
     return { ...result, mode: 'Kai AI' };
   } catch (error) {
     status.textContent = error.name === 'TimeoutError' ? 'Kai took too long. Try again.' : error.message;

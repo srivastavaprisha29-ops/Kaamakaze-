@@ -24,7 +24,7 @@ function commit(next) {
   try {
     saveWorkspace(next);
   } catch {
-    toast('This browser could not save your changes. Free up storage and try again.');
+    toast(workspaceRecoveryRequired ? 'Saved workspace is unreadable. Original data is preserved; recover it before saving.' : 'Could not save changes. Check storage and input values.');
     return false;
   }
   data = next;
@@ -313,6 +313,7 @@ $('#revise').onclick = async event => {
 };
 
 render();
+if (workspaceRecoveryRequired) toast('Saved workspace is unreadable. Original data is preserved; recover it before saving.');
 fetch('api/status', { signal: AbortSignal.timeout(4000) })
   .then(response => response.ok ? response.json() : null)
   .then(result => { online = result?.ai === true; })

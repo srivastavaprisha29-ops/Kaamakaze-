@@ -17,6 +17,7 @@ const assets = new Map([
   ['/index.html', ['index.html', 'text/html']],
   ['/style.css', ['style.css', 'text/css']],
   ['/app.js', ['app.js', 'text/javascript']],
+  ['/services/contracts.js', ['services/contracts.js', 'text/javascript']],
   ['/services/profile.js', ['services/profile.js', 'text/javascript']],
   ['/services/resume.js', ['services/resume.js', 'text/javascript']],
   ['/services/applications.js', ['services/applications.js', 'text/javascript']],

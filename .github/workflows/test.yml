@@ -17,3 +17,5 @@ jobs:
           node-version: '22'
       - name: Syntax and regression suite
         run: npm run test:check
+
+      - run: npm exec --yes --package=typescript@5.9.3 -- tsc --project tsconfig.json

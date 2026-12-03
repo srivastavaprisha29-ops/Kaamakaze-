@@ -39,6 +39,7 @@ function workspace(storageSeed = null) {
   get('#profile-form').elements = {};
   get('#job-form').elements = { status: { value: 'Planning' }, resumeId: node() };
   vm.createContext(ctx);
+  vm.runInContext(readFileSync(new URL('../public/services/contracts.js', import.meta.url), 'utf8'), ctx);
   vm.runInContext(readFileSync(new URL('../public/services/profile.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/profile.js' });
   vm.runInContext(readFileSync(new URL('../public/services/resume.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/resume.js' });
   vm.runInContext(readFileSync(new URL('../public/services/applications.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/applications.js' });
@@ -93,4 +94,18 @@ test('application tracker saves and updates by stable ID without duplicating rec
   const added = evaluate(`updatedJobs({ id: 'job-2', role: 'Researcher', company: 'B', status: 'Planning' })`);
   assert.equal(added.length, 2);
   assert.equal(added[0].id, 'job-2');
+});
+
+test('malformed workspace is preserved and cannot be overwritten', () => {
+  for (const raw of ['{bad','{}','{"profile":{"name":12},"resumes":[],"jobs":[]}']) {
+    const w = workspace(raw);
+    assert.equal(w.evaluate('workspaceRecoveryRequired'), true);
+    assert.equal(w.evaluate('commit({profile:{},resumes:[],jobs:[]})'), false);
+    assert.equal(w.saved.get('kaamakaze-workspace-v1'), raw);
+  }
+});
+test('invalid writes and duplicate IDs are rejected', () => {
+  const w = workspace();
+  assert.equal(w.evaluate('commit({profile:{name:12},resumes:[],jobs:[]})'), false);
+  assert.equal(w.evaluate('isWorkspace({profile:{},resumes:[],jobs:[{id:"a",role:"R",company:"C",status:"Applied"},{id:"a",role:"R",company:"C",status:"Applied"}]})'), false);
 });
