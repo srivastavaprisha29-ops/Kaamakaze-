@@ -1,23 +1,7 @@
 'use strict';
 
 const $ = selector => document.querySelector(selector);
-const fields = {
-  name: ['Name', 'Resume heading'],
-  contact: ['Contact', 'Contact line'],
-  education: ['Education', 'Education section'],
-  experience: ['Experience', 'Experience bullets'],
-  projects: ['Projects', 'Project highlights'],
-  skills: ['Skills', 'Role-relevant skills'],
-  notes: ['Notes for Kai', 'Additional evidence for matching sections']
-};
-const storageKey = 'kaamakaze-workspace-v1';
-const empty = { profile: {}, resumes: [], jobs: [] };
-let data;
-try {
-  data = JSON.parse(localStorage.getItem(storageKey)) || empty;
-} catch {
-  data = empty;
-}
+let data = loadWorkspace();
 let online = false;
 let activeResume;
 let activeJob;
@@ -38,7 +22,7 @@ function toast(message) {
 
 function commit(next) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(next));
+    saveWorkspace(next);
   } catch {
     toast('This browser could not save your changes. Free up storage and try again.');
     return false;
@@ -205,54 +189,7 @@ function updateFeedback() {
   $('#feedback-fields').hidden = $('#job-form').elements.status.value !== 'Closed without offer';
 }
 
-function localDraft(profile, target) {
-  const words = new Set((target.role + ' ' + target.description).toLowerCase().match(/[a-z0-9+#.]{3,}/g) || []);
-  const sections = ['experience', 'projects', 'skills', 'education', 'notes'];
-  const sources = ['name', 'contact'].filter(key => profile[key]);
-  const content = sources.map(key => profile[key]);
-  for (const key of sections) {
-    if (!profile[key]) continue;
-    const lines = profile[key].split(/\n/).map(line => line.trim()).filter(Boolean);
-    const score = line => (line.toLowerCase().match(/[a-z0-9+#.]{3,}/g) || []).filter(word => words.has(word)).length;
-    if (key === 'skills') lines.sort((a, b) => score(b) - score(a));
-    content.push('', (key === 'notes' ? 'ADDITIONAL BACKGROUND' : fields[key][0].toUpperCase()), ...lines);
-    sources.push(key);
-  }
-  return { body: content.join('\n').trim(), sources, mode: 'Local draft' };
-}
-
-async function generate(payload, status, button) {
-  button.disabled = true;
-  status.textContent = 'Working on your resume…';
-  try {
-    if (!online) {
-      if (payload.previous) throw new Error('Feedback-based rewrites require a connected Kai AI server.');
-      return localDraft(payload.profile, payload);
-    }
-    const response = await fetch('api/resume', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(60000)
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Kai could not generate a resume.');
-    return { ...result, mode: 'Kai AI' };
-  } catch (error) {
-    status.textContent = error.name === 'TimeoutError' ? 'Kai took too long. Try again.' : error.message;
-    return null;
-  } finally {
-    button.disabled = false;
-  }
-}
-
-function hasBackground(profile) {
-  return ['education', 'experience', 'projects', 'skills', 'notes'].some(key => profile[key]);
-}
-
-function newResume(result, target, revision = false) {
-  return { ...result, role: target.role, company: target.company, description: target.description, revision, id: crypto.randomUUID(), created: Date.now() };
-}
+function generate(payload, status, button) { return generateResume(payload, status, button, online); }
 
 $('#profile-open').onclick = () => {
   fill($('#profile-form'), data.profile);
@@ -337,11 +274,7 @@ function jobFromForm(form, id) {
   }
   return job;
 }
-function updatedJobs(job) {
-  return data.jobs.some(item => item.id === job.id)
-    ? data.jobs.map(item => item.id === job.id ? job : item)
-    : [job, ...data.jobs];
-}
+function updatedJobs(job) { return upsertJob(data.jobs, job); }
 $('#job-form').onsubmit = event => {
   event.preventDefault();
   const job = jobFromForm(event.target, activeJob);

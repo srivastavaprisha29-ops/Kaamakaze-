@@ -39,6 +39,11 @@ function workspace(storageSeed = null) {
   get('#profile-form').elements = {};
   get('#job-form').elements = { status: { value: 'Planning' }, resumeId: node() };
   vm.createContext(ctx);
+  vm.runInContext(readFileSync(new URL('../public/services/profile.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/profile.js' });
+  vm.runInContext(readFileSync(new URL('../public/services/resume.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/resume.js' });
+  vm.runInContext(readFileSync(new URL('../public/services/applications.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/applications.js' });
+  vm.runInContext(readFileSync(new URL('../public/services/storage.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/storage.js' });
+  vm.runInContext(readFileSync(new URL('../public/services/kai.js', import.meta.url), 'utf8'), ctx, { filename: 'public/services/kai.js' });
   vm.runInContext(source, ctx, { filename: 'public/app.js' });
   return { ctx, saved, get, evaluate: expression => vm.runInContext(expression, ctx) };
 }

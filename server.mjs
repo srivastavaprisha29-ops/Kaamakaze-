@@ -16,7 +16,12 @@ const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
   ['/style.css', ['style.css', 'text/css']],
-  ['/app.js', ['app.js', 'text/javascript']]
+  ['/app.js', ['app.js', 'text/javascript']],
+  ['/services/profile.js', ['services/profile.js', 'text/javascript']],
+  ['/services/resume.js', ['services/resume.js', 'text/javascript']],
+  ['/services/applications.js', ['services/applications.js', 'text/javascript']],
+  ['/services/storage.js', ['services/storage.js', 'text/javascript']],
+  ['/services/kai.js', ['services/kai.js', 'text/javascript']]
 ]);
 const generate = createKaiHandler({ apiKey, model });
 
