@@ -1,5 +1,6 @@
 import { localDraft } from './resume.js';
 import { isKaiResponse } from './contracts.js';
+/** @param {import('./contracts.js').KaiRequest} payload @param {HTMLElement} status @param {HTMLButtonElement} button @param {boolean} online @returns {Promise<import('./contracts.js').Draft|null>} */
 async function generateResume(payload, status, button, online) {
   button.disabled = true;
   status.textContent = 'Working on your resume…';
@@ -19,7 +20,7 @@ async function generateResume(payload, status, button, online) {
     if (!isKaiResponse(result)) throw new Error('Kai returned an invalid resume.');
     return { ...result, mode: 'Kai AI' };
   } catch (error) {
-    status.textContent = error.name === 'TimeoutError' ? 'Kai took too long. Try again.' : error.message;
+    status.textContent = error instanceof Error ? (error.name === 'TimeoutError' ? 'Kai took too long. Try again.' : error.message) : 'Kai could not generate a resume.';
     return null;
   } finally {
     button.disabled = false;

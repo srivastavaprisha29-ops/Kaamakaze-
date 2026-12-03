@@ -1,6 +1,7 @@
 import { isWorkspace, isRecord } from './contracts.js';
 const storageKey = 'kaamakaze-workspace-v1';
 let workspaceRecoveryRequired = false;
+/** @returns {import('./contracts.js').Workspace} */
 function loadWorkspace() {
   try {
     const raw = localStorage.getItem(storageKey);
@@ -12,6 +13,7 @@ function loadWorkspace() {
   workspaceRecoveryRequired = true;
   return { profile: {}, resumes: [], jobs: [] };
 }
+/** @param {import('./contracts.js').Workspace} next */
 function saveWorkspace(next) {
   if (workspaceRecoveryRequired) throw new Error('Workspace recovery required.');
   if (!isWorkspace(next)) throw new Error('Invalid workspace.');
@@ -19,6 +21,7 @@ function saveWorkspace(next) {
 }
 
 const recoveryKey = storageKey + '-recovery';
+/** @param {string} raw @returns {import('./contracts.js').Workspace} */
 function parseWorkspaceBackup(raw) {
   const parsed = JSON.parse(raw);
   const candidate = isRecord(parsed) && Object.hasOwn(parsed, 'schemaVersion')
@@ -26,10 +29,12 @@ function parseWorkspaceBackup(raw) {
   if (!isWorkspace(candidate)) throw new Error('Unsupported or invalid workspace backup.');
   return candidate;
 }
+/** @param {import('./contracts.js').Workspace} next */
 function exportWorkspace(next) {
   if (!isWorkspace(next)) throw new Error('Invalid workspace.');
   return JSON.stringify({schemaVersion:1,workspace:next}, null, 2);
 }
+/** @param {string} raw @returns {import('./contracts.js').Workspace} */
 function restoreWorkspace(raw) {
   const next = parseWorkspaceBackup(raw);
   const original = localStorage.getItem(storageKey);
