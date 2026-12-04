@@ -1,0 +1,2 @@
+# Account evidence
+Account evidence CRUD, search, category filters and duplicate warnings reuse the existing evidence service. Local resume generation can opt into the top ten lexical matches and stores detached evidence snapshots. Ranking is not semantic verification. Dedicated authenticated browser tests, full metadata editing and AI integration remain pending.
