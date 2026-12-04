@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createAccountClient} from '../public/services/account.js';
 const workspace={profile:{},resumes:[],jobs:[]};
 test('sync requires explicit pull and rejects stale revisions',async()=>{
- const calls=[];const client=createAccountClient(async(path,options)=>{calls.push({path,options});return new Response(JSON.stringify(options.method==='PUT'?{conflict:true}:{revision:0,workspace:null}),{status:options.method==='PUT'?409:200});});
+ const calls=[];const client=createAccountClient(async(path,options)=>{calls.push({path,options});return new Response(JSON.stringify(options.method==='PUT'?{conflict:true}:{revision:0,workspace:null,accountId:'a'}),{status:options.method==='PUT'?409:200});});
  await assert.rejects(client.push(workspace));await client.pull();
  assert.deepEqual(await client.push(workspace),{conflict:true});
  await assert.rejects(client.push(workspace));

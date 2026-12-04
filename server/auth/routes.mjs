@@ -17,7 +17,7 @@ export function createAccountRoutes({auth,db,origin,secure=true}){
   const tokens=(req.headers.cookie||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('kaamakaze_session='));
   const token=tokens.length===1?tokens[0].slice('kaamakaze_session='.length):null;
   const id=auth.authenticate(token);
-  if(path==='/api/auth/session'&&req.method==='GET')return reply(200,{authenticated:Boolean(id)});
+  if(path==='/api/auth/session'&&req.method==='GET')return reply(200,{authenticated:Boolean(id),accountId:id||null});
   if(path==='/api/auth/logout'&&req.method==='POST'){auth.logout(token);res.setHeader('Set-Cookie','kaamakaze_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'+(secure?'; Secure':''));return reply(200,{ok:true});}
   if((path==='/api/auth/register'||path==='/api/auth/login')&&req.method==='POST'){
    let input;try{input=await body(req);}catch{return reply(400,{error:'Invalid request'});}
@@ -30,8 +30,8 @@ export function createAccountRoutes({auth,db,origin,secure=true}){
   }
   if(path==='/api/workspace'){
    if(!id)return reply(401,{error:'Authentication required'});
-   if(req.method==='GET')return reply(200,db.read(id)||{revision:0,workspace:null});
-   if(req.method==='PUT'){let input;try{input=await body(req);}catch{return reply(400,{error:'Invalid request'});}
+   if(req.method==='GET')return reply(200,{...(db.read(id)||{revision:0,workspace:null}),accountId:id});
+   if(req.method==='PUT'){if(req.headers['x-workspace-account']!==id)return reply(403,{error:'Account changed'});let input;try{input=await body(req);}catch{return reply(400,{error:'Invalid request'});}
     let result;try{result=db.write(id,input.revision,input.workspace);}catch{return reply(400,{error:'Invalid workspace update'});}
     return reply(result.ok?200:409,result);
    }
