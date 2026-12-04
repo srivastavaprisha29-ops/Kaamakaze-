@@ -1,0 +1,2 @@
+# Account editor UI
+The account panel exposes a separate JSON editor with explicit local draft saving and manual synchronization. Guest forms are unchanged. Closing or switching accounts clears visible account text; only explicitly saved drafts survive. Conflicts block synchronization; resolution UI, structured form integration, multi-tab coordination and dedicated browser tests remain pending.
