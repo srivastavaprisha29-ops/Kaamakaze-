@@ -1,11 +1,13 @@
 import {createAccountClient} from './account.js';
 import {parseWorkspaceBackup,exportWorkspace,storageKey} from './storage.js';
+import {localDraft,newResume} from './resume.js';
+import {hasBackground} from './profile.js';
 import {fields} from './profile.js';
 import {createAccountEditor} from './account-editor.js';
 const client=createAccountClient();
 const editor=createAccountEditor(client,localStorage);
 let editing=false;
-function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
+function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
 
 const $=id=>document.getElementById(id);
 let snapshot=null,identity=null,busy=false;
@@ -31,6 +33,7 @@ for(const [key,[label]] of Object.entries(fields)){
  const control=document.createElement(key==='name'||key==='contact'?'input':'textarea');control.name=key;wrapper.append(control);$('account-profile-fields').append(wrapper);
 }
 function showWorkspace(workspace){
+ renderAccountResumes(workspace);
  $('account-json').value=JSON.stringify(workspace,null,2);
  for(const key of Object.keys(fields))$('account-profile-form').elements.namedItem(key).value=workspace.profile[key]||'';
 }
@@ -41,3 +44,23 @@ $('account-profile-form').onsubmit=event=>{event.preventDefault();run(async()=>{
  for(const key of Object.keys(fields))profile[key]=$('account-profile-form').elements.namedItem(key).value.trim();
  const saved=editor.edit({...workspace,profile});showWorkspace(saved.workspace);$('account-editor-status').textContent='Profile draft saved locally. Synchronize to upload.';
 });};
+
+function renderAccountResumes(workspace){
+ const select=$('account-resume-select'),previous=select.value;select.replaceChildren();
+ for(const resume of workspace.resumes){const option=document.createElement('option');option.value=resume.id;option.textContent=resume.role+' · '+(resume.company||'Independent')+' · '+new Date(resume.created).toLocaleString();select.append(option);}
+ if(workspace.resumes.some(r=>r.id===previous))select.value=previous;
+ $('account-resume-body').value=workspace.resumes.find(r=>r.id===select.value)?.body||'';
+ $('account-resume-version').disabled=$('account-resume-download').disabled=!select.value;
+}
+function accountWorkspace(){return JSON.parse($('account-json').value);}
+$('account-resume-select').onchange=()=>{if(editing)$('account-resume-body').value=accountWorkspace().resumes.find(r=>r.id===$('account-resume-select').value)?.body||'';};
+$('account-resume-form').onsubmit=event=>{event.preventDefault();run(async()=>{
+ await refresh();if(!editing)return;const workspace=accountWorkspace();if(!hasBackground(workspace.profile))throw new Error('Save professional background first');
+ const target=Object.fromEntries([...new FormData(event.target)].map(([k,v])=>[k,v.trim()]));
+ if(!target.role||!target.description)throw new Error('Role and description required');
+ const result=localDraft(workspace.profile,target);if(!result.body||result.body.length>30000)throw new Error('Invalid resume length');
+ const resume=newResume(result,target);showWorkspace(editor.edit({...workspace,resumes:[resume,...workspace.resumes]}).workspace);
+ $('account-resume-select').value=resume.id;$('account-resume-select').onchange();$('account-editor-status').textContent='Local resume saved to account draft.';
+});};
+$('account-resume-version').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),old=workspace.resumes.find(r=>r.id===$('account-resume-select').value),body=$('account-resume-body').value.trim();if(!old||!body||body.length>30000)return;const resume={...old,id:crypto.randomUUID(),created:Date.now(),revision:true,previousId:old.id,body};showWorkspace(editor.edit({...workspace,resumes:[resume,...workspace.resumes]}).workspace);$('account-resume-select').value=resume.id;$('account-resume-select').onchange();$('account-editor-status').textContent='New version saved locally.';});
+$('account-resume-download').onclick=()=>run(async()=>{await refresh();if(!editing)return;const resume=accountWorkspace().resumes.find(r=>r.id===$('account-resume-select').value);if(!resume)return;const url=URL.createObjectURL(new Blob([resume.body],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='resume.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});

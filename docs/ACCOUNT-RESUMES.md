@@ -1,0 +1,2 @@
+# Account resumes
+Structured local resume generation uses the saved account profile and existing deterministic resume service. Versions are immutable copies linked by previousId. Saved text can be downloaded. Changes are persisted in the account draft and manually synchronized. AI generation, evidence selection, PDF export, unsaved text protection and dedicated authenticated browser tests remain pending.
