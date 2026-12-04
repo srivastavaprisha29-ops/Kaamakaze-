@@ -2,6 +2,7 @@ import {createAccountClient} from './account.js';
 import {parseWorkspaceBackup,exportWorkspace,storageKey} from './storage.js';
 import {saveEvidence,searchEvidence,rankEvidence,duplicateEvidence,snapshotEvidence,evidenceNotes} from './evidence.js';
 import {evidenceCategories} from './contracts.js';
+import {upsertJob} from './applications.js';
 import {localDraft,newResume} from './resume.js';
 import {hasBackground} from './profile.js';
 import {fields} from './profile.js';
@@ -9,7 +10,7 @@ import {createAccountEditor} from './account-editor.js';
 const client=createAccountClient();
 const editor=createAccountEditor(client,localStorage);
 let editing=false;
-function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
+function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
 
 const $=id=>document.getElementById(id);
 let snapshot=null,identity=null,busy=false;
@@ -35,7 +36,7 @@ for(const [key,[label]] of Object.entries(fields)){
  const control=document.createElement(key==='name'||key==='contact'?'input':'textarea');control.name=key;wrapper.append(control);$('account-profile-fields').append(wrapper);
 }
 function showWorkspace(workspace){
- renderAccountResumes(workspace);renderAccountEvidence(workspace);
+ renderAccountResumes(workspace);renderAccountEvidence(workspace);renderAccountJobs(workspace);
  $('account-json').value=JSON.stringify(workspace,null,2);
  for(const key of Object.keys(fields))$('account-profile-form').elements.namedItem(key).value=workspace.profile[key]||'';
 }
@@ -82,3 +83,20 @@ $('account-evidence-select').onchange=()=>{if(editing)fillAccountEvidence(accoun
 $('account-evidence-search').oninput=$('account-evidence-filter').onchange=()=>{if(editing)renderAccountEvidence(accountWorkspace());};
 $('account-evidence-form').onsubmit=event=>{event.preventDefault();run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),records=workspace.evidence||[],id=$('account-evidence-select').value||undefined,input={...records.find(r=>r.id===id),...Object.fromEntries(new FormData(event.target))};if(duplicateEvidence(records,input.title,input.claim,id).length&&!confirm('Possible duplicate evidence. Save anyway?'))return;showWorkspace(editor.edit({...workspace,evidence:saveEvidence(records,input,id)}).workspace);$('account-editor-status').textContent='Evidence draft saved.';});};
 $('account-evidence-delete').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),id=$('account-evidence-select').value;if(id&&confirm('Delete selected evidence? Saved resume snapshots remain.'))showWorkspace(editor.edit({...workspace,evidence:(workspace.evidence||[]).filter(r=>r.id!==id)}).workspace);});
+
+const jobStatuses=['Planning','Applied','Interviewing','Offer received','Offer accepted','Closed without offer'];
+function jobOption(select,value,label){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);}
+for(const status of jobStatuses){jobOption($('account-job-filter'),status,status);jobOption($('account-job-form').elements.status,status,status);}
+function renderAccountJobs(workspace){
+ const select=$('account-job-select'),previous=select.value,query=$('account-job-search').value.trim().toLowerCase(),status=$('account-job-filter').value;
+ select.replaceChildren();jobOption(select,'','New application');
+ for(const job of workspace.jobs.filter(j=>(!status||j.status===status)&&(j.role+' '+j.company).toLowerCase().includes(query)))jobOption(select,job.id,job.role+' · '+job.company+' · '+job.status);
+ if([...select.options].some(o=>o.value===previous))select.value=previous;
+ const resumes=$('account-job-form').elements.resumeId;resumes.replaceChildren();jobOption(resumes,'','No resume linked');for(const resume of workspace.resumes)jobOption(resumes,resume.id,resume.role+' · '+(resume.company||'Independent')+' · '+new Date(resume.created).toLocaleString());
+ fillAccountJob(workspace);
+}
+function fillAccountJob(workspace){const form=$('account-job-form');form.reset();const job=workspace.jobs.find(j=>j.id===$('account-job-select').value);if(job)for(const key of ['role','company','status','applied','outcome','resumeId','timeline','feedback'])form.elements[key].value=job[key]||'';$('account-job-delete').disabled=!job;}
+$('account-job-select').onchange=()=>{if(editing)fillAccountJob(accountWorkspace());};
+$('account-job-search').oninput=$('account-job-filter').onchange=()=>{if(editing)renderAccountJobs(accountWorkspace());};
+$('account-job-form').onsubmit=event=>{event.preventDefault();run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),id=$('account-job-select').value,old=workspace.jobs.find(j=>j.id===id),input=Object.fromEntries([...new FormData(event.target)].map(([k,v])=>[k,v.trim()]));if(!input.role||!input.company||!jobStatuses.includes(input.status)||input.resumeId&&!workspace.resumes.some(r=>r.id===input.resumeId))throw new Error('Invalid application');const job={...old,...input,id:old?.id||crypto.randomUUID()};showWorkspace(editor.edit({...workspace,jobs:upsertJob(workspace.jobs,job)}).workspace);$('account-editor-status').textContent='Application draft saved.';});};
+$('account-job-delete').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),id=$('account-job-select').value;if(id&&confirm('Delete selected application?'))showWorkspace(editor.edit({...workspace,jobs:workspace.jobs.filter(j=>j.id!==id)}).workspace);});

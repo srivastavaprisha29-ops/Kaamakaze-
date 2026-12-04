@@ -1,0 +1,2 @@
+# Account applications
+Structured account application creation, editing, deletion, status filtering, role/company search, dates, timeline, feedback and saved resume references. Uses existing upsert service and explicit account draft synchronization. No automatic status history or interview scheduling. Dedicated authenticated browser tests and unsaved form safeguards remain pending.
