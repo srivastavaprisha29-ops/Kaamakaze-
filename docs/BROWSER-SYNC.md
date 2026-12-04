@@ -1,0 +1,2 @@
+# Browser synchronization foundation
+The account client is a standalone browser-compatible module. It requires an explicit remote pull before writing, serializes account operations, validates workspace payloads, invalidates the revision after conflicts and clears revision state on login/logout. It never automatically uploads local data. UI integration, explicit migration consent, account-bound local storage, multi-tab identity change handling and offline conflict resolution remain pending. Do not enable automatic sync until those protections are implemented.
