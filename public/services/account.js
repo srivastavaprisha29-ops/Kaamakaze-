@@ -1,8 +1,8 @@
 import {isWorkspace} from './contracts.js';
 export function createAccountClient(fetchImpl=globalThis.fetch){
- let revision=null,epoch=0,busy=false;
+ let revision=null,epoch=0,busy=false,accountId=null;
  async function request(path,method='GET',payload){
-  const response=await fetchImpl(path,{method,credentials:'same-origin',cache:'no-store',...(payload===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})});
+  const response=await fetchImpl(path,{method,credentials:'same-origin',cache:'no-store',...(payload===undefined?{}:{headers:{'Content-Type':'application/json',...(method==='PUT'&&accountId?{'X-Workspace-Account':accountId}:{})},body:JSON.stringify(payload)})});
   if(response.status===409)return {conflict:true};
   if(!response.ok)throw new Error('Account request failed ('+response.status+')');
   return response.json();
@@ -11,12 +11,14 @@ export function createAccountClient(fetchImpl=globalThis.fetch){
  return {
   status:()=>request('/api/auth/session'),
   register:(username,password)=>exclusive(()=>request('/api/auth/register','POST',{username,password})),
-  login:(username,password)=>exclusive(async()=>{revision=null;epoch++;return request('/api/auth/login','POST',{username,password});}),
-  logout:()=>exclusive(async()=>{revision=null;epoch++;return request('/api/auth/logout','POST');}),
+  login:(username,password)=>exclusive(async()=>{revision=null;accountId=null;epoch++;return request('/api/auth/login','POST',{username,password});}),
+  logout:()=>exclusive(async()=>{revision=null;accountId=null;epoch++;return request('/api/auth/logout','POST');}),
   pull:()=>exclusive(async()=>{
+   revision=null;accountId=null;
    const result=await request('/api/workspace');
+   if(typeof result.accountId!=='string'||!result.accountId)throw new Error('Missing account identity');
    if(!Number.isSafeInteger(result.revision)||result.revision<0||(result.revision===0?result.workspace!==null:!isWorkspace(result.workspace)))throw new Error('Invalid remote workspace');
-   revision=result.revision;return result;
+   revision=result.revision;accountId=result.accountId;return result;
   }),
   push:workspace=>exclusive(async()=>{
    if(revision===null)throw new Error('Load remote workspace first');
@@ -27,6 +29,6 @@ export function createAccountClient(fetchImpl=globalThis.fetch){
    if(result.ok!==true||result.revision!==expected+1||epoch!==current){revision=null;throw new Error('Invalid update acknowledgement');}
    revision=result.revision;return result;
   }),
-  reset(){if(busy)throw new Error('Account operation in progress');revision=null;epoch++;}
+  reset(){if(busy)throw new Error('Account operation in progress');revision=null;accountId=null;epoch++;}
  };
 }
