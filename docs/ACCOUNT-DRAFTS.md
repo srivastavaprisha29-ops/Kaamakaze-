@@ -1,0 +1,2 @@
+# Account editor draft foundation
+Account-bound drafts persist the workspace, base revision and dirty flag. A remote refresh never replaces a dirty draft. Acknowledging a submitted snapshot preserves edits made after submission. This is a standalone module, not connected to the main editor. Local storage is unencrypted and does not provide atomic multi-tab transactions. Automatic synchronization, account switching, explicit conflict resolution and browser tests remain pending.
