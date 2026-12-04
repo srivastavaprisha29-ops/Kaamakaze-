@@ -1,0 +1,2 @@
+# Structured account profile
+The separate account editor now offers professional profile fields using the existing profile field definitions. Saving validates and persists the account draft while retaining other workspace records. Guest forms are unchanged. The advanced JSON editor remains available. Resume, evidence and application forms, dedicated browser tests and automatic synchronization remain pending.

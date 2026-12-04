@@ -1,10 +1,11 @@
 import {createAccountClient} from './account.js';
 import {parseWorkspaceBackup,exportWorkspace,storageKey} from './storage.js';
+import {fields} from './profile.js';
 import {createAccountEditor} from './account-editor.js';
 const client=createAccountClient();
 const editor=createAccountEditor(client,localStorage);
 let editing=false;
-function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-editor').hidden=true;$('account-json').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
+function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
 
 const $=id=>document.getElementById(id);
 let snapshot=null,identity=null,busy=false;
@@ -20,7 +21,23 @@ $('account-logout').onclick=()=>run(async()=>{closeEditor();clear();await client
 window.addEventListener('focus',()=>run(refresh));
 refresh().then(()=>$('account-panel').hidden=false).catch(()=>{});
 
-$('account-edit').onclick=()=>run(async()=>{await refresh();clear();const result=await editor.open();editing=true;$('account-editor').hidden=false;$('account-pull').disabled=true;$('account-edit').disabled=true;$('account-json').value=JSON.stringify(result.draft.workspace,null,2);$('account-editor-status').textContent=result.conflict?'Remote conflict: draft preserved. Synchronization blocked.':'Account draft loaded.';$('account-sync-draft').disabled=result.conflict;});
-$('account-save-draft').onclick=()=>run(async()=>{await refresh();if(!editing)return;editor.edit(JSON.parse($('account-json').value));$('account-editor-status').textContent='Draft saved locally.';});
+$('account-edit').onclick=()=>run(async()=>{await refresh();clear();const result=await editor.open();editing=true;$('account-editor').hidden=false;$('account-pull').disabled=true;$('account-edit').disabled=true;showWorkspace(result.draft.workspace);$('account-editor-status').textContent=result.conflict?'Remote conflict: draft preserved. Synchronization blocked.':'Account draft loaded.';$('account-sync-draft').disabled=result.conflict;});
+$('account-save-draft').onclick=()=>run(async()=>{await refresh();if(!editing)return;showWorkspace(editor.edit(JSON.parse($('account-json').value)).workspace);$('account-editor-status').textContent='Draft saved locally.';});
 $('account-sync-draft').onclick=()=>run(async()=>{await refresh();if(!editing)return;editor.edit(JSON.parse($('account-json').value));const result=await editor.sync();$('account-editor-status').textContent=result.conflict?'Conflict: draft preserved.':'Draft synchronized.';if(result.conflict)$('account-sync-draft').disabled=true;});
 $('account-close-editor').onclick=()=>run(async()=>{if(confirm('Close editor? Unsaved text changes will be discarded; saved drafts remain.'))closeEditor();});
+
+for(const [key,[label]] of Object.entries(fields)){
+ const wrapper=document.createElement('label');wrapper.textContent=label;
+ const control=document.createElement(key==='name'||key==='contact'?'input':'textarea');control.name=key;wrapper.append(control);$('account-profile-fields').append(wrapper);
+}
+function showWorkspace(workspace){
+ $('account-json').value=JSON.stringify(workspace,null,2);
+ for(const key of Object.keys(fields))$('account-profile-form').elements.namedItem(key).value=workspace.profile[key]||'';
+}
+$('account-profile-form').onsubmit=event=>{event.preventDefault();run(async()=>{
+ await refresh();if(!editing)return;
+ const workspace=JSON.parse($('account-json').value);
+ const profile={...workspace.profile};
+ for(const key of Object.keys(fields))profile[key]=$('account-profile-form').elements.namedItem(key).value.trim();
+ const saved=editor.edit({...workspace,profile});showWorkspace(saved.workspace);$('account-editor-status').textContent='Profile draft saved locally. Synchronize to upload.';
+});};
