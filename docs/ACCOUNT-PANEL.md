@@ -1,0 +1,2 @@
+# Account panel
+Local opt-in authentication now exposes registration, login, logout, explicit remote snapshot retrieval, manual guest upload and backup download. It does not switch the main editor into account mode. Remote snapshots remain in memory, not persistent browser cache. Upload requires confirmation and account-bound revision checks. Guest data remains unchanged. Dedicated browser tests, account editor integration, automatic sync and production deployment remain pending.
