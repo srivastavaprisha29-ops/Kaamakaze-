@@ -30,6 +30,7 @@ const assets = new Map([
   ['/services/account-storage.js', ['services/account-storage.js', 'text/javascript']],
   ['/services/account-panel.js', ['services/account-panel.js', 'text/javascript']],
   ['/services/account-draft.js', ['services/account-draft.js', 'text/javascript']],
+  ['/services/account-editor.js', ['services/account-editor.js', 'text/javascript']],
   ['/services/account.js', ['services/account.js', 'text/javascript']],
   ['/services/kai.js', ['services/kai.js', 'text/javascript']]
 ]);
