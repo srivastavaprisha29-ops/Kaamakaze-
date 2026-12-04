@@ -1,5 +1,7 @@
 import {createAccountClient} from './account.js';
 import {parseWorkspaceBackup,exportWorkspace,storageKey} from './storage.js';
+import {saveEvidence,searchEvidence,rankEvidence,duplicateEvidence,snapshotEvidence,evidenceNotes} from './evidence.js';
+import {evidenceCategories} from './contracts.js';
 import {localDraft,newResume} from './resume.js';
 import {hasBackground} from './profile.js';
 import {fields} from './profile.js';
@@ -7,7 +9,7 @@ import {createAccountEditor} from './account-editor.js';
 const client=createAccountClient();
 const editor=createAccountEditor(client,localStorage);
 let editing=false;
-function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
+function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
 
 const $=id=>document.getElementById(id);
 let snapshot=null,identity=null,busy=false;
@@ -33,7 +35,7 @@ for(const [key,[label]] of Object.entries(fields)){
  const control=document.createElement(key==='name'||key==='contact'?'input':'textarea');control.name=key;wrapper.append(control);$('account-profile-fields').append(wrapper);
 }
 function showWorkspace(workspace){
- renderAccountResumes(workspace);
+ renderAccountResumes(workspace);renderAccountEvidence(workspace);
  $('account-json').value=JSON.stringify(workspace,null,2);
  for(const key of Object.keys(fields))$('account-profile-form').elements.namedItem(key).value=workspace.profile[key]||'';
 }
@@ -58,9 +60,25 @@ $('account-resume-form').onsubmit=event=>{event.preventDefault();run(async()=>{
  await refresh();if(!editing)return;const workspace=accountWorkspace();if(!hasBackground(workspace.profile))throw new Error('Save professional background first');
  const target=Object.fromEntries([...new FormData(event.target)].map(([k,v])=>[k,v.trim()]));
  if(!target.role||!target.description)throw new Error('Role and description required');
- const result=localDraft(workspace.profile,target);if(!result.body||result.body.length>30000)throw new Error('Invalid resume length');
- const resume=newResume(result,target);showWorkspace(editor.edit({...workspace,resumes:[resume,...workspace.resumes]}).workspace);
+ const evidenceSnapshot=target.useEvidence?snapshotEvidence(workspace.evidence||[],rankEvidence(workspace.evidence||[],target.role+' '+target.description).slice(0,10).map(r=>r.item.id)):[];
+ delete target.useEvidence;
+ const profile={...workspace.profile};if(evidenceSnapshot.length)profile.notes=[profile.notes,evidenceNotes(evidenceSnapshot)].filter(Boolean).join('\n\n');
+ const result=localDraft(profile,target);if(!result.body||result.body.length>30000)throw new Error('Invalid resume length');
+ const resume={...newResume(result,target),evidenceSnapshot};showWorkspace(editor.edit({...workspace,resumes:[resume,...workspace.resumes]}).workspace);
  $('account-resume-select').value=resume.id;$('account-resume-select').onchange();$('account-editor-status').textContent='Local resume saved to account draft.';
 });};
 $('account-resume-version').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),old=workspace.resumes.find(r=>r.id===$('account-resume-select').value),body=$('account-resume-body').value.trim();if(!old||!body||body.length>30000)return;const resume={...old,id:crypto.randomUUID(),created:Date.now(),revision:true,previousId:old.id,body};showWorkspace(editor.edit({...workspace,resumes:[resume,...workspace.resumes]}).workspace);$('account-resume-select').value=resume.id;$('account-resume-select').onchange();$('account-editor-status').textContent='New version saved locally.';});
 $('account-resume-download').onclick=()=>run(async()=>{await refresh();if(!editing)return;const resume=accountWorkspace().resumes.find(r=>r.id===$('account-resume-select').value);if(!resume)return;const url=URL.createObjectURL(new Blob([resume.body],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='resume.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+
+for(const category of evidenceCategories){for(const select of [$('account-evidence-form').elements.category,$('account-evidence-filter')]){const option=document.createElement('option');option.value=option.textContent=category;select.append(option);}}
+function renderAccountEvidence(workspace){
+ const select=$('account-evidence-select'),previous=select.value;select.replaceChildren();const fresh=document.createElement('option');fresh.value='';fresh.textContent='New evidence';select.append(fresh);
+ for(const item of searchEvidence(workspace.evidence||[],$('account-evidence-search').value,$('account-evidence-filter').value)){const option=document.createElement('option');option.value=item.id;option.textContent=item.title;select.append(option);}
+ if([...select.options].some(o=>o.value===previous))select.value=previous;
+ fillAccountEvidence(workspace);
+}
+function fillAccountEvidence(workspace){const form=$('account-evidence-form');form.reset();const item=(workspace.evidence||[]).find(r=>r.id===$('account-evidence-select').value);if(item)for(const key of ['category','title','claim','source','technologies','metric'])form.elements[key].value=item[key]||'';$('account-evidence-delete').disabled=!item;}
+$('account-evidence-select').onchange=()=>{if(editing)fillAccountEvidence(accountWorkspace());};
+$('account-evidence-search').oninput=$('account-evidence-filter').onchange=()=>{if(editing)renderAccountEvidence(accountWorkspace());};
+$('account-evidence-form').onsubmit=event=>{event.preventDefault();run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),records=workspace.evidence||[],id=$('account-evidence-select').value||undefined,input={...records.find(r=>r.id===id),...Object.fromEntries(new FormData(event.target))};if(duplicateEvidence(records,input.title,input.claim,id).length&&!confirm('Possible duplicate evidence. Save anyway?'))return;showWorkspace(editor.edit({...workspace,evidence:saveEvidence(records,input,id)}).workspace);$('account-editor-status').textContent='Evidence draft saved.';});};
+$('account-evidence-delete').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),id=$('account-evidence-select').value;if(id&&confirm('Delete selected evidence? Saved resume snapshots remain.'))showWorkspace(editor.edit({...workspace,evidence:(workspace.evidence||[]).filter(r=>r.id!==id)}).workspace);});
