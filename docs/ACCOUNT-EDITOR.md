@@ -1,0 +1,2 @@
+# Account editor controller
+Standalone controller connects remote retrieval, account draft persistence, identity checks and manual synchronization. Conflicts block writes until reopening; reopening preserves dirty drafts. The main UI is not wired yet. Multi-tab draft transactions, explicit conflict resolution and browser tests are pending.
