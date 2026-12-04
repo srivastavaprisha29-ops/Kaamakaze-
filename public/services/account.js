@@ -20,7 +20,8 @@ export function createAccountClient(fetchImpl=globalThis.fetch){
    if(!Number.isSafeInteger(result.revision)||result.revision<0||(result.revision===0?result.workspace!==null:!isWorkspace(result.workspace)))throw new Error('Invalid remote workspace');
    revision=result.revision;accountId=result.accountId;return result;
   }),
-  push:workspace=>exclusive(async()=>{
+  push:(workspace,baseRevision)=>exclusive(async()=>{
+   if(baseRevision!==undefined&&baseRevision!==revision)return {conflict:true};
    if(revision===null)throw new Error('Load remote workspace first');
    if(!isWorkspace(workspace))throw new Error('Invalid workspace');
    const expected=revision,current=epoch;
