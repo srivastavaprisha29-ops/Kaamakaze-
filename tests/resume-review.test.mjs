@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {compareVersions,inspectResume} from '../public/services/resume-review.js';
+test('version comparison tracks repeated lines and coverage',()=>{const r=compareVersions('SKILLS\nPython\nPython','SKILLS\nPython\nLinux','Python Linux');assert.deepEqual(r.added,['Linux']);assert.deepEqual(r.removed,['Python']);assert.equal(r.before,50);assert.equal(r.after,100);});
+test('review flags unsupported numbers and repeated lines',()=>{const r=inspectResume('PROJECTS\nImproved latency by 90% in production\nRepeated line\nRepeated line',[],'Improved latency by 10%');assert.ok(r.warnings.some(w=>w.includes('Repeated')));assert.ok(r.claims.some(c=>c.unmatchedNumbers.includes('90%')));});
