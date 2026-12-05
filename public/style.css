@@ -22,3 +22,11 @@ dialog{width:min(700px,calc(100% - 28px));max-height:90dvh;padding:24px;border:1
 #resume-sources{display:flex;flex-wrap:wrap;gap:9px}
 #resume-sources p{flex-basis:100%}
 @media(max-width:480px){.archive-tools{grid-template-columns:minmax(0,1fr)}.folder[data-color] .folder-body{grid-template-columns:minmax(0,1fr) minmax(65px,.48fr);gap:8px}.folder-sheet{padding:9px}.folder[data-color] .outline{white-space:normal}.job>.outline{flex-shrink:0}}
+
+.resume-document{box-sizing:border-box;max-width:210mm;margin:24px auto;padding:18mm;background:white;color:#111;font-family:Arial,sans-serif;font-size:11pt;line-height:1.35;overflow-wrap:anywhere;text-align:left}
+.resume-document h1{font-size:23pt;margin:0 0 6pt;color:#111}
+.resume-document h2{font-size:12pt;margin:12pt 0 4pt;border-bottom:1px solid #444;color:#111;break-after:avoid}
+.resume-document p{margin:0 0 4pt;white-space:pre-wrap;color:#111;orphans:2;widows:2}
+.resume-template-compact{font-size:10pt;line-height:1.2;padding:14mm}
+.resume-template-compact h2{margin-top:8pt}
+@media print{@page{size:A4;margin:14mm}body:has(#resume-print-root:not([hidden]))>*:not(#resume-print-root){display:none!important}body:has(#resume-print-root:not([hidden])){display:block!important;background:white!important;margin:0!important;padding:0!important}#resume-print-root:not([hidden]){display:block!important;margin:0!important;padding:0!important;max-width:none!important;box-shadow:none!important}}

@@ -1,3 +1,4 @@
+import {parseResumeDocument,renderResumeDocument} from './resume-document.js';
 import {compareVersions,inspectResume,formatReview} from './resume-review.js';
 import {analyzeResume,formatAnalysis} from './ats.js';
 import {createAccountClient} from './account.js';
@@ -12,7 +13,7 @@ import {createAccountEditor} from './account-editor.js';
 const client=createAccountClient();
 const editor=createAccountEditor(client,localStorage);
 let editing=false;
-function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-resume-analysis').textContent='';$('account-autosync').checked=false;$('account-autosync-status').textContent='';clearComparison();$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
+function closeEditor(){if(!editing)return;editor.close();editing=false;clearDocumentPreview();$('account-resume-analysis').textContent='';$('account-autosync').checked=false;$('account-autosync-status').textContent='';clearComparison();$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
 
 const $=id=>document.getElementById(id);
 let snapshot=null,identity=null,busy=false;
@@ -51,6 +52,7 @@ $('account-profile-form').onsubmit=event=>{event.preventDefault();run(async()=>{
 });};
 
 function renderAccountResumes(workspace){
+ clearDocumentPreview();
  $('account-resume-analysis').textContent='';
  const select=$('account-resume-select'),previous=select.value;select.replaceChildren();
  for(const resume of workspace.resumes){const option=document.createElement('option');option.value=resume.id;option.textContent=resume.role+' · '+(resume.company||'Independent')+' · '+new Date(resume.created).toLocaleString();select.append(option);}
@@ -131,3 +133,11 @@ $('account-resume-select').addEventListener('change',()=>{$('account-resume-anal
 
 $('account-resume-review').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),resume=workspace.resumes.find(r=>r.id===$('account-resume-select').value);if(!resume)return;$('account-resume-analysis').textContent=formatReview(inspectResume($('account-resume-body').value,resume.evidenceSnapshot||[],resume.generationBackground||Object.values(workspace.profile).join('\n')));});
 $('account-resume-compare').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),resume=workspace.resumes.find(r=>r.id===$('account-resume-select').value),previous=workspace.resumes.find(r=>r.id===resume?.previousId);if(!previous){$('account-resume-analysis').textContent='No linked previous version available.';return;}const result=compareVersions(previous.body,$('account-resume-body').value,resume.description);$('account-resume-analysis').textContent=['Lexical coverage: '+(result.before??'N/A')+' → '+(result.after??'N/A'),'Added lines:',...result.added.map(l=>'+ '+l),'Removed lines:',...result.removed.map(l=>'- '+l)].join('\n');});
+
+function clearDocumentPreview(){const root=$('resume-print-root');root.hidden=true;root.replaceChildren();}
+function previewDocument(){if(!editing||!$('account-resume-select').value)return false;const body=$('account-resume-body').value;if(!body.trim())return false;const root=$('resume-print-root');renderResumeDocument(root,parseResumeDocument(body),$('account-resume-template').value);root.hidden=false;return true;}
+$('account-resume-preview').onclick=()=>run(async()=>{await refresh();if(previewDocument())$('resume-print-root').scrollIntoView({block:'start'});});
+$('account-resume-print').onclick=()=>run(async()=>{await refresh();if(previewDocument())window.print();});
+$('account-resume-body').addEventListener('input',clearDocumentPreview);
+$('account-resume-select').addEventListener('change',clearDocumentPreview);
+$('account-resume-template').addEventListener('change',clearDocumentPreview);
