@@ -3,3 +3,5 @@ Status is evidence-based, not a percentage. Phase 1 foundation: modular services
 ## Intervention register
 Production hosting and persistent database choice, HTTPS origin, secrets configuration and operating budget must be decided before public deployment. No secrets in chat. Local automated work can continue. Existing browser CI did not exercise account mode. New authenticated test is pending CI. No verified production release. 10–20 day target cannot be certified without scope-level acceptance and deployment decisions.
 2026-12-05: PR31 authenticated end-to-end browser and regression CI passed; merged. Explicit whole-workspace conflict comparison and resolution added on follow-up branch; CI pending. Automatic sync and multi-tab atomicity remain outstanding.
+
+PR32 regression and browser CI passed and merged. Opt-in saved-draft autosync and cross-tab stale-draft checks added; CI pending. Automatic sync pauses on errors rather than blindly retrying ambiguous writes. Atomic multi-tab writes and dedicated browser conflict/auto-sync acceptance remain pending.

@@ -10,7 +10,7 @@ import {createAccountEditor} from './account-editor.js';
 const client=createAccountClient();
 const editor=createAccountEditor(client,localStorage);
 let editing=false;
-function closeEditor(){if(!editing)return;editor.close();editing=false;clearComparison();$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
+function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-autosync').checked=false;$('account-autosync-status').textContent='';clearComparison();$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
 
 const $=id=>document.getElementById(id);
 let snapshot=null,identity=null,busy=false;
@@ -108,3 +108,16 @@ window.addEventListener('beforeunload',event=>{if(editing){event.preventDefault(
 function clearComparison(){$('account-conflict').hidden=true;$('account-conflict-local').value='';$('account-conflict-remote').value='';}
 $('account-compare').onclick=()=>run(async()=>{await refresh();if(!editing)return;clearComparison();const result=await editor.compare();$('account-sync-draft').disabled=true;$('account-conflict-local').value=JSON.stringify(result.local.workspace,null,2);$('account-conflict-remote').value=JSON.stringify(result.remote.workspace,null,2);$('account-conflict').hidden=false;$('account-editor-status').textContent='Compare saved local and remote workspaces before choosing.';});
 for(const choice of ['local','remote'])$('account-keep-'+choice).onclick=()=>run(async()=>{await refresh();if(!editing||$('account-conflict').hidden)return;if(!confirm(choice==='local'?'Keep saved local draft? A later sync replaces the compared remote revision.':'Replace saved local draft with remote? Local changes will be lost.'))return;const result=await editor.resolve(choice);clearComparison();showWorkspace(result.workspace);$('account-sync-draft').disabled=false;$('account-editor-status').textContent=choice==='local'?'Local draft retained. Synchronize explicitly to upload.':'Remote workspace restored.';});
+
+let autosyncStopped=false;
+$('account-autosync').onchange=()=>{autosyncStopped=false;$('account-autosync-status').textContent=$('account-autosync').checked?'Automatic sync enabled for saved drafts.':'Automatic sync disabled.';};
+async function automaticSync(){
+ if(!editing||busy||autosyncStopped||!$('account-autosync').checked||$('account-sync-draft').disabled||!navigator.onLine)return;
+ busy=true;
+ try{await refresh();if(!editing||!editor.pending())return;const result=await editor.sync();if(result.conflict){autosyncStopped=true;$('account-sync-draft').disabled=true;$('account-autosync-status').textContent='Conflict detected. Compare workspaces before continuing.';}else $('account-autosync-status').textContent='Saved draft synchronized.';}
+ catch{autosyncStopped=true;$('account-autosync-status').textContent='Synchronization paused. Reopen editor to check remote revision, then enable automatic sync again.';}
+ finally{busy=false;}
+}
+setInterval(automaticSync,5000);
+window.addEventListener('online',automaticSync);
+window.addEventListener('storage',event=>{if(editing&&event.key==='kaamakaze-draft-v1:'+identity){autosyncStopped=true;$('account-sync-draft').disabled=true;$('account-autosync-status').textContent='Draft changed in another tab. Reopen editor before saving or synchronizing.';if(!busy){closeEditor();message('Account editor closed because another tab changed the saved draft. Unsaved form text was discarded; saved draft remains.');}}});
