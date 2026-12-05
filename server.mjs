@@ -23,6 +23,7 @@ const assets = new Map([
   ['/app.js', ['app.js', 'text/javascript']],
   ['/services/contracts.js', ['services/contracts.js', 'text/javascript']],
   ['/services/profile.js', ['services/profile.js', 'text/javascript']],
+  ['/services/resume-review.js', ['services/resume-review.js', 'text/javascript']],
   ['/services/ats.js', ['services/ats.js', 'text/javascript']],
   ['/services/resume.js', ['services/resume.js', 'text/javascript']],
   ['/services/applications.js', ['services/applications.js', 'text/javascript']],

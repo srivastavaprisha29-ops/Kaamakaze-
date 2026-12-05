@@ -1,3 +1,4 @@
+import {compareVersions,inspectResume,formatReview} from './resume-review.js';
 import {analyzeResume,formatAnalysis} from './ats.js';
 import {createAccountClient} from './account.js';
 import {parseWorkspaceBackup,exportWorkspace,storageKey} from './storage.js';
@@ -127,3 +128,6 @@ window.addEventListener('storage',event=>{if(editing&&event.key==='kaamakaze-dra
 $('account-resume-analyze').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),resume=workspace.resumes.find(r=>r.id===$('account-resume-select').value);if(!resume)return;const background=resume.generationBackground||Object.values(workspace.profile).join('\n');$('account-resume-analysis').textContent=formatAnalysis(analyzeResume($('account-resume-body').value,resume.description,background));});
 $('account-resume-body').addEventListener('input',()=>{$('account-resume-analysis').textContent='';});
 $('account-resume-select').addEventListener('change',()=>{$('account-resume-analysis').textContent='';});
+
+$('account-resume-review').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),resume=workspace.resumes.find(r=>r.id===$('account-resume-select').value);if(!resume)return;$('account-resume-analysis').textContent=formatReview(inspectResume($('account-resume-body').value,resume.evidenceSnapshot||[],resume.generationBackground||Object.values(workspace.profile).join('\n')));});
+$('account-resume-compare').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),resume=workspace.resumes.find(r=>r.id===$('account-resume-select').value),previous=workspace.resumes.find(r=>r.id===resume?.previousId);if(!previous){$('account-resume-analysis').textContent='No linked previous version available.';return;}const result=compareVersions(previous.body,$('account-resume-body').value,resume.description);$('account-resume-analysis').textContent=['Lexical coverage: '+(result.before??'N/A')+' → '+(result.after??'N/A'),'Added lines:',...result.added.map(l=>'+ '+l),'Removed lines:',...result.removed.map(l=>'- '+l)].join('\n');});
