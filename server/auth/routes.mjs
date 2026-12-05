@@ -7,10 +7,11 @@ async function body(req){
  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid body');return value;
 }
-export function createAccountRoutes({auth,db,origin,secure=true}){
+export function createAccountRoutes({auth,db,origin,secure=true,generate}){
+ const usage=new Map();
  if(new URL(origin).origin!==origin)throw new Error('Invalid origin');
  return async(req,res,path)=>{
-  if(!['/api/auth/register','/api/auth/login','/api/auth/logout','/api/auth/session','/api/workspace'].includes(path))return false;
+  if(!['/api/auth/register','/api/auth/login','/api/auth/logout','/api/auth/session','/api/workspace','/api/account/resume'].includes(path))return false;
   const reply=(status,value)=>{send(res,status,value);return true;};
   if(!['GET','POST','PUT'].includes(req.method))return reply(405,{error:'Method not allowed'});
   if(req.method!=='GET'&&req.headers.origin!==origin)return reply(403,{error:'Origin rejected'});
@@ -27,6 +28,16 @@ export function createAccountRoutes({auth,db,origin,secure=true}){
    if(!result)return reply(401,{error:'Authentication request rejected'});
    if(typeof result==='string')res.setHeader('Set-Cookie',sessionCookie(result,{secure}));
    return reply(200,{ok:true});
+  }
+  if(path==='/api/account/resume'){
+   if(req.method!=='POST')return reply(405,{error:'Method not allowed'});
+   if(!id)return reply(401,{error:'Authentication required'});
+   if(req.headers['x-workspace-account']!==id)return reply(403,{error:'Account changed'});
+   if(!generate)return reply(503,{error:'Kai unavailable'});
+   const now=Date.now();for(const [key,v] of usage)if(v.until<=now)usage.delete(key);
+   if(!usage.has(id)&&usage.size>=10000)return reply(429,{error:'Try later'});
+   const entry=usage.get(id)||{count:0,until:now+3600000};if(entry.count>=10)return reply(429,{error:'Hourly account limit reached'});entry.count++;usage.set(id,entry);
+   await generate(req,res);return true;
   }
   if(path==='/api/workspace'){
    if(!id)return reply(401,{error:'Authentication required'});
