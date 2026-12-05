@@ -2,7 +2,7 @@ import {saveOpportunity,matchOpportunities} from './opportunities.js';
 import {isKaiRequest,isKaiResponse} from './contracts.js';
 import {parseResumeDocument,renderResumeDocument,serializeResumeDocument,moveSection,updateSection,addSection,sectionHeadings} from './resume-document.js';
 import {compareVersions,inspectResume,formatReview} from './resume-review.js';
-import {analyzeResume,formatAnalysis} from './ats.js';
+import {analyzeResume,formatAnalysis,weightedRequirements,formatWeighted} from './ats.js';
 import {createAccountClient} from './account.js';
 import {parseWorkspaceBackup,exportWorkspace,storageKey} from './storage.js';
 import {saveEvidence,searchEvidence,rankEvidence,duplicateEvidence,snapshotEvidence,evidenceNotes} from './evidence.js';
@@ -174,3 +174,5 @@ $('account-opportunity-form').onsubmit=e=>{e.preventDefault();run(async()=>{awai
 $('account-opportunity-delete').onclick=()=>run(async()=>{await refresh();if(!editing||!$('account-opportunity-select').value||!confirm('Remove saved opportunity?'))return;const w=accountWorkspace();showWorkspace(editor.edit({...w,opportunities:(w.opportunities||[]).filter(o=>o.id!==$('account-opportunity-select').value)}).workspace);});
 $('account-opportunity-target').onclick=()=>run(async()=>{await refresh();if(!editing)return;const item=(accountWorkspace().opportunities||[]).find(o=>o.id===$('account-opportunity-select').value);if(item)for(const k of ['role','company','description'])$('account-resume-form').elements[k].value=item[k];});
 $('account-opportunity-track').onclick=()=>run(async()=>{await refresh();if(!editing)return;const w=accountWorkspace(),item=(w.opportunities||[]).find(o=>o.id===$('account-opportunity-select').value);if(!item||w.jobs.some(j=>j.role===item.role&&j.company===item.company))return;showWorkspace(editor.edit({...w,jobs:upsertJob(w.jobs,{id:crypto.randomUUID(),role:item.role,company:item.company,status:'Planning',timeline:item.url})}).workspace);$('account-editor-status').textContent='Application added to planning.';});
+
+$('account-resume-weighted').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),resume=workspace.resumes.find(r=>r.id===$('account-resume-select').value);if(!resume)return;$('account-resume-analysis').textContent=formatWeighted(weightedRequirements($('account-resume-body').value,resume.description,resume.generationBackground||Object.values(workspace.profile).join('\n')));});
