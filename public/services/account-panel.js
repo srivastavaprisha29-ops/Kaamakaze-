@@ -1,3 +1,4 @@
+import {analyzeResume,formatAnalysis} from './ats.js';
 import {createAccountClient} from './account.js';
 import {parseWorkspaceBackup,exportWorkspace,storageKey} from './storage.js';
 import {saveEvidence,searchEvidence,rankEvidence,duplicateEvidence,snapshotEvidence,evidenceNotes} from './evidence.js';
@@ -10,7 +11,7 @@ import {createAccountEditor} from './account-editor.js';
 const client=createAccountClient();
 const editor=createAccountEditor(client,localStorage);
 let editing=false;
-function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-autosync').checked=false;$('account-autosync-status').textContent='';clearComparison();$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
+function closeEditor(){if(!editing)return;editor.close();editing=false;$('account-resume-analysis').textContent='';$('account-autosync').checked=false;$('account-autosync-status').textContent='';clearComparison();$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
 
 const $=id=>document.getElementById(id);
 let snapshot=null,identity=null,busy=false;
@@ -49,6 +50,7 @@ $('account-profile-form').onsubmit=event=>{event.preventDefault();run(async()=>{
 });};
 
 function renderAccountResumes(workspace){
+ $('account-resume-analysis').textContent='';
  const select=$('account-resume-select'),previous=select.value;select.replaceChildren();
  for(const resume of workspace.resumes){const option=document.createElement('option');option.value=resume.id;option.textContent=resume.role+' · '+(resume.company||'Independent')+' · '+new Date(resume.created).toLocaleString();select.append(option);}
  if(workspace.resumes.some(r=>r.id===previous))select.value=previous;
@@ -65,7 +67,7 @@ $('account-resume-form').onsubmit=event=>{event.preventDefault();run(async()=>{
  delete target.useEvidence;
  const profile={...workspace.profile};if(evidenceSnapshot.length)profile.notes=[profile.notes,evidenceNotes(evidenceSnapshot)].filter(Boolean).join('\n\n');
  const result=localDraft(profile,target);if(!result.body||result.body.length>30000)throw new Error('Invalid resume length');
- const resume={...newResume(result,target),evidenceSnapshot};showWorkspace(editor.edit({...workspace,resumes:[resume,...workspace.resumes]}).workspace);
+ const resume={...newResume(result,target),evidenceSnapshot,generationBackground:Object.values(profile).join('\n').slice(0,100000)};showWorkspace(editor.edit({...workspace,resumes:[resume,...workspace.resumes]}).workspace);
  $('account-resume-select').value=resume.id;$('account-resume-select').onchange();$('account-editor-status').textContent='Local resume saved to account draft.';
 });};
 $('account-resume-version').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),old=workspace.resumes.find(r=>r.id===$('account-resume-select').value),body=$('account-resume-body').value.trim();if(!old||!body||body.length>30000)return;const resume={...old,id:crypto.randomUUID(),created:Date.now(),revision:true,previousId:old.id,body};showWorkspace(editor.edit({...workspace,resumes:[resume,...workspace.resumes]}).workspace);$('account-resume-select').value=resume.id;$('account-resume-select').onchange();$('account-editor-status').textContent='New version saved locally.';});
@@ -121,3 +123,7 @@ async function automaticSync(){
 setInterval(automaticSync,5000);
 window.addEventListener('online',automaticSync);
 window.addEventListener('storage',event=>{if(editing&&event.key==='kaamakaze-draft-v1:'+identity){autosyncStopped=true;$('account-sync-draft').disabled=true;$('account-autosync-status').textContent='Draft changed in another tab. Reopen editor before saving or synchronizing.';message('Another tab changed the saved draft. Your form text remains visible; copy unsaved changes before reopening.');}});
+
+$('account-resume-analyze').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),resume=workspace.resumes.find(r=>r.id===$('account-resume-select').value);if(!resume)return;const background=resume.generationBackground||Object.values(workspace.profile).join('\n');$('account-resume-analysis').textContent=formatAnalysis(analyzeResume($('account-resume-body').value,resume.description,background));});
+$('account-resume-body').addEventListener('input',()=>{$('account-resume-analysis').textContent='';});
+$('account-resume-select').addEventListener('change',()=>{$('account-resume-analysis').textContent='';});
