@@ -10,6 +10,7 @@ export function createAccountDraft(storage,accountId){
   initialize(remote){if(remote.accountId!==accountId)throw new Error('Account changed');const existing=read();if(existing?.dirty)return {conflict:existing.revision!==remote.revision,draft:existing};return {conflict:false,draft:write({accountId,revision:remote.revision,workspace:remote.workspace??{profile:{},resumes:[],jobs:[]},dirty:false})};},
   edit(workspace){const current=read();if(!current)throw new Error('Load account draft first');return write({...current,workspace,dirty:true});},
   acknowledge(sent,revision){const current=read();if(!valid(sent)||!current||current.revision!==sent.revision||revision!==sent.revision+1)throw new Error('Invalid acknowledgement');return write({...current,revision,dirty:JSON.stringify(current.workspace)!==JSON.stringify(sent.workspace)});},
+  resolve(remote,choice,expected){if(remote.accountId!==accountId||!['local','remote'].includes(choice))throw new Error('Invalid resolution');const current=read();if(!current||JSON.stringify(current)!==JSON.stringify(expected))throw new Error('Draft changed during comparison');return write({accountId,revision:remote.revision,workspace:choice==='local'?current.workspace:remote.workspace??{profile:{},resumes:[],jobs:[]},dirty:choice==='local'});},
   discard(){storage.removeItem(key);}
  };
 }
