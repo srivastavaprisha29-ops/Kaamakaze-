@@ -17,3 +17,5 @@ PR36 review suite CI passed and merged. Document parser, two single-column templ
 Structured section editor added on branch dependent on PR37: edit header and recognized sections, add/remove/reorder, apply to working text without overwriting saved version. Unit/browser assertions pending. Direct PDF generation and extraction validation remain outstanding.
 
 PR37 and PR38 both passed regression and browser CI and merged. Added Chromium print-to-PDF acceptance with Poppler extraction, exclusion of application UI, and multipage first/last content checks. Pending CI. Browser print remains the export mechanism; direct download is not implemented.
+
+PR41 authenticated Kai CI passed and merged; live provider verification remains outstanding. Opportunity workspace adds manual source URL import, validated records, lexical profile/evidence matching, resume target and application planning integration. CI pending; automated authorized feeds not implemented. PR40 remains blocked by merge conflict.
