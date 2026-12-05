@@ -1,6 +1,6 @@
 import {parseResumeDocument,renderResumeDocument,serializeResumeDocument,moveSection,updateSection,addSection,sectionHeadings} from './resume-document.js';
 import {compareVersions,inspectResume,formatReview} from './resume-review.js';
-import {analyzeResume,formatAnalysis} from './ats.js';
+import {analyzeResume,formatAnalysis,weightedRequirements,formatWeighted} from './ats.js';
 import {createAccountClient} from './account.js';
 import {parseWorkspaceBackup,exportWorkspace,storageKey} from './storage.js';
 import {saveEvidence,searchEvidence,rankEvidence,duplicateEvidence,snapshotEvidence,evidenceNotes} from './evidence.js';
@@ -156,3 +156,5 @@ $('account-section-add').onclick=()=>{if(sectionDoc&&sectionDoc.sections.length<
 $('account-section-apply').onclick=()=>run(async()=>{await refresh();if(!editing||!sectionDoc)return;if($('account-resume-body').value!==sectionSource)throw new Error('Resume text changed');const body=serializeResumeDocument(sectionDoc);if(!body||body.length>30000)throw new Error('Invalid resume length');$('account-resume-body').value=body;$('account-resume-body').dispatchEvent(new Event('input'));closeSections();$('account-editor-status').textContent='Sections applied to text. Save a new version to persist.';});
 $('account-section-cancel').onclick=()=>{if(confirm('Discard unapplied section edits?'))closeSections();};
 $('account-resume-select').addEventListener('change',closeSections);
+
+$('account-resume-weighted').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),resume=workspace.resumes.find(r=>r.id===$('account-resume-select').value);if(!resume)return;$('account-resume-analysis').textContent=formatWeighted(weightedRequirements($('account-resume-body').value,resume.description,resume.generationBackground||Object.values(workspace.profile).join('\n')));});
