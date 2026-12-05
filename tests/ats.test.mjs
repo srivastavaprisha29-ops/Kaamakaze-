@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {analyzeResume,formatAnalysis} from '../public/services/ats.js';
+test('coverage is deterministic and distinguishes background terms',()=>{const r=analyzeResume('SKILLS\nPython Python','Python Linux Rust','Python Linux');assert.equal(r.coverage,33);assert.deepEqual(r.matched,['python']);assert.deepEqual(r.supportedSuggestions,['linux']);assert.deepEqual(r.unverifiedSuggestions,['rust']);assert.deepEqual(r.headings,['skills']);assert.match(formatAnalysis(r),/not an employer ATS score/);});
+test('empty description has no score and technical terms are retained',()=>{assert.equal(analyzeResume('Python','the and').coverage,null);assert.equal(analyzeResume('C++ C#','C++ C#').coverage,100);});

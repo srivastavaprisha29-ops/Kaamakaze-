@@ -7,3 +7,5 @@ Production hosting and persistent database choice, HTTPS origin, secrets configu
 PR32 regression and browser CI passed and merged. Opt-in saved-draft autosync and cross-tab stale-draft checks added; CI pending. Automatic sync pauses on errors rather than blindly retrying ambiguous writes. Atomic multi-tab writes and dedicated browser conflict/auto-sync acceptance remain pending.
 
 PR33 CI passed and merged. Follow-up adds dedicated automatic sync and remote conflict browser acceptance and preserves unsaved form text on external tab changes. Atomic cross-tab locking and offline edits remain incomplete; new acceptance CI pending.
+
+PR34 regression and authenticated autosync/conflict browser acceptance passed and merged. Phase 3 core local workflows verified; atomic multi-tab locking, offline editing and production remain open. Phase 5 initial lexical ATS diagnostic integrated into account resume editor with unit and browser assertions pending CI. Not an employer ATS predictor. Advanced templates/PDF and richer matching remain open.
