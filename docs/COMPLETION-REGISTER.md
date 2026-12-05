@@ -20,4 +20,6 @@ PR37 and PR38 both passed regression and browser CI and merged. Added Chromium p
 
 PR41 authenticated Kai CI passed and merged; live provider verification remains outstanding. Opportunity workspace adds manual source URL import, validated records, lexical profile/evidence matching, resume target and application planning integration. CI pending; automated authorized feeds not implemented. PR40 remains blocked by merge conflict.
 
-Career gap and local communication drafts added to saved opportunity workflow. No external sending or AI provider required. Unit and browser assertions pending. PR40 combined browser CI pending; independent branch based on merged PR42.
+PR42 regression/browser CI passed and merged. PR40 reconciled against latest main with both parent histories preserved and weighted UI browser assertion added. Combined CI pending.
+
+PR40 merged after combined CI passed. PR43 original CI passed; reconciled with main, combined CI pending.
