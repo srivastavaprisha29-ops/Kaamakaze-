@@ -13,3 +13,5 @@ PR34 regression and authenticated autosync/conflict browser acceptance passed an
 PR35 lexical ATS unit and authenticated browser CI passed and merged. Resume review suite adds line-level version comparison, formatting heuristics and unmatched numeric token review in account editor; CI pending. Templates, PDF export, semantic matching and factual verification remain open.
 
 PR36 review suite CI passed and merged. Document parser, two single-column templates, preview and browser print/save-as-PDF added on follow-up branch; CI pending. No direct PDF binary generator, pagination or extraction validation yet. Structured editing remains outstanding.
+
+Structured section editor added on branch dependent on PR37: edit header and recognized sections, add/remove/reorder, apply to working text without overwriting saved version. Unit/browser assertions pending. Direct PDF generation and extraction validation remain outstanding.
