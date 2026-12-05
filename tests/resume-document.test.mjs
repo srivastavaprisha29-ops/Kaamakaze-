@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseResumeDocument,serializeResumeDocument} from '../public/services/resume-document.js';
+test('recognizes sections and preserves nonempty text including unknown headings',()=>{const body='Candidate\ncontact@example.test\n\nSKILLS\nC++ Python\n\nPROJECTS\nBuilt tools\nCustom heading';const doc=parseResumeDocument(body);assert.deepEqual(doc.intro,['Candidate','contact@example.test']);assert.equal(doc.sections.length,2);assert.deepEqual(doc.sections[1].lines,['Built tools','Custom heading']);assert.equal(serializeResumeDocument(doc),body);});
+test('unstructured content remains available',()=>{assert.deepEqual(parseResumeDocument('One line'),{intro:['One line'],sections:[]});});

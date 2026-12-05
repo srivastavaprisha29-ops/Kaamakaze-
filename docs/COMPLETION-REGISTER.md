@@ -11,3 +11,5 @@ PR33 CI passed and merged. Follow-up adds dedicated automatic sync and remote co
 PR34 regression and authenticated autosync/conflict browser acceptance passed and merged. Phase 3 core local workflows verified; atomic multi-tab locking, offline editing and production remain open. Phase 5 initial lexical ATS diagnostic integrated into account resume editor with unit and browser assertions pending CI. Not an employer ATS predictor. Advanced templates/PDF and richer matching remain open.
 
 PR35 lexical ATS unit and authenticated browser CI passed and merged. Resume review suite adds line-level version comparison, formatting heuristics and unmatched numeric token review in account editor; CI pending. Templates, PDF export, semantic matching and factual verification remain open.
+
+PR36 review suite CI passed and merged. Document parser, two single-column templates, preview and browser print/save-as-PDF added on follow-up branch; CI pending. No direct PDF binary generator, pagination or extraction validation yet. Structured editing remains outstanding.
