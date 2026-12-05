@@ -5,7 +5,8 @@
 /** @typedef {Draft & Target & {id:string,created:number,revision:boolean,previousId?:string,evidenceSnapshot?:Evidence[],generationBackground?:string}} Resume */
 /** @typedef {{id:string,role:string,company:string,status:string,resumeId?:string,applied?:string,outcome?:string,timeline?:string,feedback?:string}} Application */
 /** @typedef {{id:string,category:string,title:string,claim:string,source:string,created:number,updated:number,technologies?:string,proficiency?:string,metric?:string,provenance?:string}} Evidence */
-/** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[],evidence?:Evidence[]}} Workspace */
+/** @typedef {{id:string,role:string,company:string,description:string,url:string,location:string,deadline:string,created:number}} Opportunity */
+/** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[],evidence?:Evidence[],opportunities?:Opportunity[]}} Workspace */
 /** @typedef {Target & {profile:Profile,previous?:string,feedback?:string}} KaiRequest */
 /** @typedef {{body:string,sources:string[]}} KaiResponse */
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
@@ -44,6 +45,7 @@ function isApplication(value) {
 /** @param {unknown} value @returns {value is Workspace} */
 function isWorkspace(value) {
   return isRecord(value) && isProfile(value.profile) &&
+    (value.opportunities === undefined || (Array.isArray(value.opportunities) && value.opportunities.length<=1000 && value.opportunities.every(isOpportunity) && new Set(value.opportunities.map(o=>o.id)).size===value.opportunities.length)) &&
     (value.evidence === undefined || (Array.isArray(value.evidence) && value.evidence.length <= 1000 && value.evidence.every(isEvidence) && new Set(value.evidence.map(item=>item.id)).size === value.evidence.length)) &&
     Array.isArray(value.resumes) && value.resumes.every(isResume) &&
     Array.isArray(value.jobs) && value.jobs.every(isApplication) &&
@@ -86,4 +88,11 @@ export function isEvidence(value) {
  (value.provenance === undefined || ['','Self-reported','Source referenced','Externally reviewed (self-reported)'].some(level=>level===value.provenance)) &&
  typeof value.created === 'number' && Number.isFinite(value.created) &&
  typeof value.updated === 'number' && Number.isFinite(value.updated) && value.updated >= value.created;
+}
+
+/** @param {unknown} value @returns {value is Opportunity} */
+export function isOpportunity(value){
+ if(!isRecord(value)||!isText(value.id)||!value.id||!isText(value.role)||!value.role.trim()||value.role.length>120||!isText(value.company)||!value.company.trim()||value.company.length>120||!isText(value.description)||!value.description.trim()||value.description.length>10000||!isText(value.url)||value.url.length>2000||!isText(value.location)||value.location.length>200||!isText(value.deadline)||typeof value.created!=='number'||!Number.isFinite(value.created))return false;
+ if(value.deadline&&!/^\d{4}-\d{2}-\d{2}$/.test(value.deadline))return false;
+ try{const url=new URL(value.url);return url.protocol==='https:'&&!url.username&&!url.password;}catch{return false;}
 }
