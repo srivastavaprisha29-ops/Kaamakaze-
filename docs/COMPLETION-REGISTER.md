@@ -23,3 +23,5 @@ PR41 authenticated Kai CI passed and merged; live provider verification remains 
 PR42 regression/browser CI passed and merged. PR40 reconciled against latest main with both parent histories preserved and weighted UI browser assertion added. Combined CI pending.
 
 PR40 merged after combined CI passed. PR43 original CI passed; reconciled with main, combined CI pending.
+
+Interview practice and descriptive career analytics implemented on PR43 branch base. Saved answers validated and included in account sync; heuristic prompts only, no technical grading. CI and dedicated browser acceptance pending.

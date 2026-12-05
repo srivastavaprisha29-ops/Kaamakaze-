@@ -6,7 +6,8 @@
 /** @typedef {{id:string,role:string,company:string,status:string,resumeId?:string,applied?:string,outcome?:string,timeline?:string,feedback?:string}} Application */
 /** @typedef {{id:string,category:string,title:string,claim:string,source:string,created:number,updated:number,technologies?:string,proficiency?:string,metric?:string,provenance?:string}} Evidence */
 /** @typedef {{id:string,role:string,company:string,description:string,url:string,location:string,deadline:string,created:number}} Opportunity */
-/** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[],evidence?:Evidence[],opportunities?:Opportunity[]}} Workspace */
+/** @typedef {{id:string,opportunityId:string,question:string,answer:string,created:number}} InterviewPractice */
+/** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[],evidence?:Evidence[],opportunities?:Opportunity[],practice?:InterviewPractice[]}} Workspace */
 /** @typedef {Target & {profile:Profile,previous?:string,feedback?:string}} KaiRequest */
 /** @typedef {{body:string,sources:string[]}} KaiResponse */
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
@@ -45,6 +46,7 @@ function isApplication(value) {
 /** @param {unknown} value @returns {value is Workspace} */
 function isWorkspace(value) {
   return isRecord(value) && isProfile(value.profile) &&
+    (value.practice === undefined || (Array.isArray(value.practice) && value.practice.length<=1000 && value.practice.every(isPractice) && new Set(value.practice.map(x=>x.id)).size===value.practice.length)) &&
     (value.opportunities === undefined || (Array.isArray(value.opportunities) && value.opportunities.length<=1000 && value.opportunities.every(isOpportunity) && new Set(value.opportunities.map(o=>o.id)).size===value.opportunities.length)) &&
     (value.evidence === undefined || (Array.isArray(value.evidence) && value.evidence.length <= 1000 && value.evidence.every(isEvidence) && new Set(value.evidence.map(item=>item.id)).size === value.evidence.length)) &&
     Array.isArray(value.resumes) && value.resumes.every(isResume) &&
@@ -96,3 +98,6 @@ export function isOpportunity(value){
  if(value.deadline&&!/^\d{4}-\d{2}-\d{2}$/.test(value.deadline))return false;
  try{const url=new URL(value.url);return url.protocol==='https:'&&!url.username&&!url.password;}catch{return false;}
 }
+
+/** @param {unknown} value @returns {value is InterviewPractice} */
+export function isPractice(value){return isRecord(value)&&isText(value.id)&&!!value.id&&isText(value.opportunityId)&&!!value.opportunityId&&isText(value.question)&&!!value.question.trim()&&value.question.length<=1000&&isText(value.answer)&&!!value.answer.trim()&&value.answer.length<=10000&&typeof value.created==='number'&&Number.isFinite(value.created);}
