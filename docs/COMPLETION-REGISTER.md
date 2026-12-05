@@ -5,3 +5,5 @@ Production hosting and persistent database choice, HTTPS origin, secrets configu
 2026-12-05: PR31 authenticated end-to-end browser and regression CI passed; merged. Explicit whole-workspace conflict comparison and resolution added on follow-up branch; CI pending. Automatic sync and multi-tab atomicity remain outstanding.
 
 PR32 regression and browser CI passed and merged. Opt-in saved-draft autosync and cross-tab stale-draft checks added; CI pending. Automatic sync pauses on errors rather than blindly retrying ambiguous writes. Atomic multi-tab writes and dedicated browser conflict/auto-sync acceptance remain pending.
+
+PR33 CI passed and merged. Follow-up adds dedicated automatic sync and remote conflict browser acceptance and preserves unsaved form text on external tab changes. Atomic cross-tab locking and offline edits remain incomplete; new acceptance CI pending.

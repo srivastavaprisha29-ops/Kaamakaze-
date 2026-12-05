@@ -106,7 +106,7 @@ $('account-export-draft').onclick=()=>run(async()=>{await refresh();if(!editing)
 window.addEventListener('beforeunload',event=>{if(editing){event.preventDefault();event.returnValue='';}});
 
 function clearComparison(){$('account-conflict').hidden=true;$('account-conflict-local').value='';$('account-conflict-remote').value='';}
-$('account-compare').onclick=()=>run(async()=>{await refresh();if(!editing)return;clearComparison();const result=await editor.compare();$('account-sync-draft').disabled=true;$('account-conflict-local').value=JSON.stringify(result.local.workspace,null,2);$('account-conflict-remote').value=JSON.stringify(result.remote.workspace,null,2);$('account-conflict').hidden=false;$('account-editor-status').textContent='Compare saved local and remote workspaces before choosing.';});
+$('account-compare').onclick=()=>run(async()=>{await refresh();if(!editing)return;clearComparison();$('account-autosync').checked=false;autosyncStopped=true;const result=await editor.compare();$('account-sync-draft').disabled=true;$('account-conflict-local').value=JSON.stringify(result.local.workspace,null,2);$('account-conflict-remote').value=JSON.stringify(result.remote.workspace,null,2);$('account-conflict').hidden=false;$('account-editor-status').textContent='Compare saved local and remote workspaces before choosing.';});
 for(const choice of ['local','remote'])$('account-keep-'+choice).onclick=()=>run(async()=>{await refresh();if(!editing||$('account-conflict').hidden)return;if(!confirm(choice==='local'?'Keep saved local draft? A later sync replaces the compared remote revision.':'Replace saved local draft with remote? Local changes will be lost.'))return;const result=await editor.resolve(choice);clearComparison();showWorkspace(result.workspace);$('account-sync-draft').disabled=false;$('account-editor-status').textContent=choice==='local'?'Local draft retained. Synchronize explicitly to upload.':'Remote workspace restored.';});
 
 let autosyncStopped=false;
@@ -120,4 +120,4 @@ async function automaticSync(){
 }
 setInterval(automaticSync,5000);
 window.addEventListener('online',automaticSync);
-window.addEventListener('storage',event=>{if(editing&&event.key==='kaamakaze-draft-v1:'+identity){autosyncStopped=true;$('account-sync-draft').disabled=true;$('account-autosync-status').textContent='Draft changed in another tab. Reopen editor before saving or synchronizing.';if(!busy){closeEditor();message('Account editor closed because another tab changed the saved draft. Unsaved form text was discarded; saved draft remains.');}}});
+window.addEventListener('storage',event=>{if(editing&&event.key==='kaamakaze-draft-v1:'+identity){autosyncStopped=true;$('account-sync-draft').disabled=true;$('account-autosync-status').textContent='Draft changed in another tab. Reopen editor before saving or synchronizing.';message('Another tab changed the saved draft. Your form text remains visible; copy unsaved changes before reopening.');}});

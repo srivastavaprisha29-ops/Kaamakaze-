@@ -14,3 +14,21 @@ test('authenticated career workflow persists and remains separate from guest',as
  const remote=await page.evaluate(async()=>await (await fetch('/api/workspace')).json());expect(remote.workspace.profile.name).toBe('Account Test');expect(remote.workspace.resumes[0].evidenceSnapshot).toHaveLength(1);expect(remote.workspace.jobs[0].resumeId).toBe(remote.workspace.resumes[0].id);
  await panel.locator('#account-logout').click();await expect(panel.locator('#account-editor')).toBeHidden();expect(await page.evaluate(()=>localStorage.getItem('kaamakaze-workspace-v1')||'')).not.toContain('Account Test');
 });
+test('automatic sync and explicit remote conflict recovery',async({page})=>{
+ await page.goto('/');const panel=page.locator('#account-panel');await expect(panel).toBeVisible();
+ const username='sync_'+Date.now(),password='test-password-12345';
+ async function credentials(){await panel.locator('[name=username]').fill(username);await panel.locator('[name=password]').fill(password);}
+ await credentials();await panel.getByRole('button',{name:'Register',exact:true}).click();await expect(panel.locator('#account-message')).toContainText('Registered');
+ await credentials();await panel.getByRole('button',{name:'Log in',exact:true}).click();await expect(panel.locator('#account-controls')).toBeVisible();
+ await panel.locator('#account-edit').click();await expect(panel.locator('#account-editor')).toBeVisible();
+ const name=panel.locator('#account-profile-form [name=name]');
+ await name.fill('First saved');await panel.getByRole('button',{name:'Save profile draft'}).click();await expect(panel.locator('#account-editor-status')).toContainText('Profile draft saved');
+ await panel.locator('#account-autosync').check();await expect(panel.locator('#account-autosync-status')).toHaveText('Saved draft synchronized.',{timeout:15000});
+ const first=await page.evaluate(async()=>await (await fetch('/api/workspace')).json());expect(first.workspace.profile.name).toBe('First saved');
+ await panel.locator('#account-autosync').uncheck();
+ await name.fill('Local conflict');await panel.getByRole('button',{name:'Save profile draft'}).click();await expect(panel.locator('#account-editor-status')).toContainText('Profile draft saved');
+ const status=await page.evaluate(async()=>{const current=await (await fetch('/api/workspace')).json();return (await fetch('/api/workspace',{method:'PUT',headers:{'Content-Type':'application/json','X-Workspace-Account':current.accountId},body:JSON.stringify({revision:current.revision,workspace:{...current.workspace,profile:{name:'Remote conflict'}}})})).status;});expect(status).toBe(200);
+ page.on('dialog',d=>d.accept());await panel.locator('#account-sync-draft').click();await expect(panel.locator('#account-editor-status')).toContainText('Conflict');
+ await panel.locator('#account-compare').click();await expect(panel.locator('#account-conflict')).toBeVisible();await expect(panel.locator('#account-conflict-local')).toHaveValue(/Local conflict/);await expect(panel.locator('#account-conflict-remote')).toHaveValue(/Remote conflict/);
+ await panel.locator('#account-keep-remote').click();await expect(name).toHaveValue('Remote conflict');await expect(panel.locator('#account-editor-status')).toHaveText('Remote workspace restored.');
+});
