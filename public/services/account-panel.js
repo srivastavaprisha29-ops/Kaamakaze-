@@ -1,4 +1,4 @@
-import {parseResumeDocument,renderResumeDocument} from './resume-document.js';
+import {parseResumeDocument,renderResumeDocument,serializeResumeDocument,moveSection,updateSection,addSection,sectionHeadings} from './resume-document.js';
 import {compareVersions,inspectResume,formatReview} from './resume-review.js';
 import {analyzeResume,formatAnalysis} from './ats.js';
 import {createAccountClient} from './account.js';
@@ -13,7 +13,7 @@ import {createAccountEditor} from './account-editor.js';
 const client=createAccountClient();
 const editor=createAccountEditor(client,localStorage);
 let editing=false;
-function closeEditor(){if(!editing)return;editor.close();editing=false;clearDocumentPreview();$('account-resume-analysis').textContent='';$('account-autosync').checked=false;$('account-autosync-status').textContent='';clearComparison();$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
+function closeEditor(){if(!editing)return;editor.close();editing=false;closeSections();clearDocumentPreview();$('account-resume-analysis').textContent='';$('account-autosync').checked=false;$('account-autosync-status').textContent='';clearComparison();$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
 
 const $=id=>document.getElementById(id);
 let snapshot=null,identity=null,busy=false;
@@ -52,6 +52,7 @@ $('account-profile-form').onsubmit=event=>{event.preventDefault();run(async()=>{
 });};
 
 function renderAccountResumes(workspace){
+ closeSections();
  clearDocumentPreview();
  $('account-resume-analysis').textContent='';
  const select=$('account-resume-select'),previous=select.value;select.replaceChildren();
@@ -141,3 +142,17 @@ $('account-resume-print').onclick=()=>run(async()=>{await refresh();if(previewDo
 $('account-resume-body').addEventListener('input',clearDocumentPreview);
 $('account-resume-select').addEventListener('change',clearDocumentPreview);
 $('account-resume-template').addEventListener('change',clearDocumentPreview);
+
+let sectionDoc=null,sectionSource=null;
+for(const heading of sectionHeadings){const option=document.createElement('option');option.value=heading;option.textContent=heading; $('account-section-type').append(option);}
+function closeSections(){sectionDoc=null;sectionSource=null;$('account-section-editor').hidden=true;$('account-section-intro').value='';$('account-section-list').replaceChildren();}
+function renderSections(){const root=$('account-section-list');root.replaceChildren();$('account-section-intro').value=sectionDoc.intro.join('\n');$('account-section-intro').oninput=()=>{sectionDoc.intro=$('account-section-intro').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);};
+ sectionDoc.sections.forEach((section,index)=>{const group=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=section.heading;group.append(legend);const body=document.createElement('textarea');body.rows=4;body.maxLength=30000;body.value=section.lines.join('\n');body.setAttribute('aria-label',section.heading+' content');body.oninput=()=>{sectionDoc=updateSection(sectionDoc,index,section.heading,body.value);};group.append(body);
+ for(const [label,delta] of [['Move up',-1],['Move down',1]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.disabled=index+delta<0||index+delta>=sectionDoc.sections.length;button.onclick=()=>{sectionDoc=moveSection(sectionDoc,index,delta);renderSections();};group.append(button);}
+ const remove=document.createElement('button');remove.type='button';remove.textContent='Remove section';remove.onclick=()=>{if(confirm('Remove this section from the working document?')){sectionDoc.sections.splice(index,1);renderSections();}};group.append(remove);root.append(group);});
+}
+$('account-resume-structure').onclick=()=>run(async()=>{await refresh();if(!editing||!$('account-resume-select').value)return;if(sectionDoc&&!confirm('Discard unapplied section edits?'))return;sectionSource=$('account-resume-body').value;sectionDoc=parseResumeDocument(sectionSource);renderSections();$('account-section-editor').hidden=false;});
+$('account-section-add').onclick=()=>{if(sectionDoc&&sectionDoc.sections.length<100){sectionDoc=addSection(sectionDoc,$('account-section-type').value.toUpperCase());renderSections();}};
+$('account-section-apply').onclick=()=>run(async()=>{await refresh();if(!editing||!sectionDoc)return;if($('account-resume-body').value!==sectionSource)throw new Error('Resume text changed');const body=serializeResumeDocument(sectionDoc);if(!body||body.length>30000)throw new Error('Invalid resume length');$('account-resume-body').value=body;$('account-resume-body').dispatchEvent(new Event('input'));closeSections();$('account-editor-status').textContent='Sections applied to text. Save a new version to persist.';});
+$('account-section-cancel').onclick=()=>{if(confirm('Discard unapplied section edits?'))closeSections();};
+$('account-resume-select').addEventListener('change',closeSections);

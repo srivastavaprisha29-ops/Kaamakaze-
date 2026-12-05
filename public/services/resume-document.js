@@ -12,3 +12,15 @@ export function renderResumeDocument(container,doc,template='classic'){
  doc.intro.forEach((line,i)=>append(container,i===0?'h1':'p',line));
  for(const section of doc.sections){const group=owner.createElement('section');append(group,'h2',section.heading);for(const line of section.lines)append(group,'p',line);container.append(group);}
 }
+
+export function moveSection(doc,index,delta){
+ if(!Number.isInteger(index)||![-1,1].includes(delta)||index<0||index>=doc.sections.length)throw new Error('Invalid section move');
+ const next=structuredClone(doc),to=index+delta;if(to<0||to>=next.sections.length)return next;
+ [next.sections[index],next.sections[to]]=[next.sections[to],next.sections[index]];return next;
+}
+export function updateSection(doc,index,heading,body){
+ if(!Number.isInteger(index)||index<0||index>=doc.sections.length||!headings.has(heading.trim().toLowerCase())||body.length>30000)throw new Error('Invalid section');
+ const next=structuredClone(doc);next.sections[index]={heading:heading.trim(),lines:body.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)};return next;
+}
+export function addSection(doc,heading){if(!headings.has(heading.trim().toLowerCase())||doc.sections.length>=100)throw new Error('Invalid section');return {...structuredClone(doc),sections:[...structuredClone(doc.sections),{heading:heading.trim(),lines:[]}]};}
+export const sectionHeadings=[...headings];
