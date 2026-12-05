@@ -11,3 +11,15 @@ export function matchOpportunities(records,profile,evidence=[],query=''){
  const background=[...Object.values(profile),evidenceNotes(evidence)].join('\n'),q=query.trim().toLowerCase();
  return records.filter(o=>[o.role,o.company,o.location,o.description].join(' ').toLowerCase().includes(q)).map(item=>({item,analysis:analyzeResume(background,item.description)})).sort((a,b)=>(b.analysis.coverage??-1)-(a.analysis.coverage??-1)||b.item.created-a.item.created);
 }
+
+export function careerPlan(item,profile,evidence=[]){
+ const analysis=matchOpportunities([item],profile,evidence)[0].analysis;
+ return analysis.missing.slice(0,20).map(term=>({term,action:'Check whether '+term+' is a genuine requirement. If relevant, study fundamentals, build a small demonstrable exercise, and record evidence after completion.'}));
+}
+export function communicationDraft(item,profile,evidence=[],kind='cover'){
+ const name=profile.name?.trim()||'[Your name]';
+ if(kind==='followup')return 'Subject: Follow-up — '+item.role+'\n\nDear '+item.company+' hiring team,\n\nI am writing to ask about the status of my application for '+item.role+'. I remain interested in the opportunity and would appreciate any update you can share.\n\nThank you for your time.\n'+name;
+ const matches=matchOpportunities([item],profile,evidence)[0].analysis.matched;
+ const claims=evidence.filter(e=>analyzeResume(e.claim+' '+(e.technologies||''),item.description).matched.length).slice(0,3).map(e=>e.claim);
+ return 'Dear '+item.company+' hiring team,\n\nI would like to apply for '+item.role+'.'+(matches.length?' My saved background includes relevant terms such as '+matches.slice(0,6).join(', ')+'.':'')+(claims.length?'\n\nRelevant work from my records:\n'+claims.join('\n'):'\n\n[Add a relevant example from your experience.]')+'\n\nThank you for considering my application.\n'+name;
+}
