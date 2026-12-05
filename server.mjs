@@ -44,7 +44,7 @@ let accountRoutes;
 if(process.env.KAAMAKAZE_AUTH_LOCAL==='1'){
  if(!['127.0.0.1','::1'].includes(host)||environment==='production'||port===0)throw new Error('Local auth requires loopback and fixed port');
  const db=openWorkspaceDatabase(process.env.KAAMAKAZE_DB_PATH||':memory:');
- accountRoutes=createAccountRoutes({db,auth:await createAuthService(db),origin:'http://'+(host==='::1'?'[::1]':host)+':'+port,secure:false});
+ accountRoutes=createAccountRoutes({db,auth:await createAuthService(db),origin:'http://'+(host==='::1'?'[::1]':host)+':'+port,secure:false,generate});
 }
 const server = createServer(async (req, res) => {
   try {
@@ -52,7 +52,7 @@ const server = createServer(async (req, res) => {
   observeRequest(req,res,assets.has(path) ? 'asset' : path === '/api/status' ? 'status' : path === '/api/resume' ? 'resume' : 'unknown');
   if(accountRoutes && await accountRoutes(req,res,path))return;
   if (req.method === 'GET' && path === '/api/status') return send(res, 200, { ai: Boolean(apiKey) });
-  if (req.method === 'POST' && path === '/api/resume') return await generate(req, res);
+  if (req.method === 'POST' && path === '/api/resume') return accountRoutes ? send(res,403,{error:'Use authenticated Kai in account mode.'}) : await generate(req, res);
   const asset = assets.get(path);
   if (req.method !== 'GET' || !asset) return send(res, 404, { error: 'Not found.' });
   try {
