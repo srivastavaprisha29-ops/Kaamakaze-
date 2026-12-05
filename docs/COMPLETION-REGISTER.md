@@ -19,3 +19,5 @@ Structured section editor added on branch dependent on PR37: edit header and rec
 PR37 and PR38 both passed regression and browser CI and merged. Added Chromium print-to-PDF acceptance with Poppler extraction, exclusion of application UI, and multipage first/last content checks. Pending CI. Browser print remains the export mechanism; direct download is not implemented.
 
 PR41 authenticated Kai CI passed and merged; live provider verification remains outstanding. Opportunity workspace adds manual source URL import, validated records, lexical profile/evidence matching, resume target and application planning integration. CI pending; automated authorized feeds not implemented. PR40 remains blocked by merge conflict.
+
+Career gap and local communication drafts added to saved opportunity workflow. No external sending or AI provider required. Unit and browser assertions pending. PR40 combined browser CI pending; independent branch based on merged PR42.
