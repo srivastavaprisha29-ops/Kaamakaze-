@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {careerPlan,communicationDraft} from '../public/services/opportunities.js';
+const item={role:'Intern',company:'Lab',description:'Python Linux'};
+test('gap plan does not claim missing skills',()=>{assert.deepEqual(careerPlan(item,{skills:'Python'}).map(x=>x.term),['linux']);});
+test('communication uses supplied claims and excludes private source',()=>{const text=communicationDraft(item,{name:'Candidate',skills:'Python'},[{claim:'Built Python tool',source:'private-secret'}]);assert.match(text,/Built Python tool/);assert.doesNotMatch(text,/private-secret/);assert.match(communicationDraft(item,{},[],'followup'),/status of my application/);});
