@@ -16,9 +16,10 @@ export async function createAuthService(db,{sessions=createSessionStore(),limite
   },
   async login(username,password,network){
    const name=normalize(username);if(!name||!allowed(name,network))return null;
-   return bounded(async()=>{const record=db.findCredential(name);const valid=await verifyPassword(password,record?.hash||dummy);return valid&&record?sessions.issue(record.id):null;});
+   return bounded(async()=>{const record=db.findCredential(name);const valid=await verifyPassword(password,record?.hash||dummy);return valid&&record&&db.findCredential(name)?.id===record.id?sessions.issue(record.id):null;});
   },
-  authenticate(token){return sessions.resolve(token)?.userId||null;},
+  async deleteAccount(id,password,network){if(!allowed('delete:'+id,network))return false;return Boolean(await bounded(async()=>{const record=db.findCredentialById(id);if(!record||!await verifyPassword(password,record.hash))return false;const deleted=db.deleteAccount(id);sessions.revokeUser(id);return deleted;}));},
+  authenticate(token){const id=sessions.resolve(token)?.userId;return id&&db.findCredentialById(id)?id:null;},
   logout(token){sessions.revoke(token);},
   revokeAccount(id){sessions.revokeUser(id);}
  };
