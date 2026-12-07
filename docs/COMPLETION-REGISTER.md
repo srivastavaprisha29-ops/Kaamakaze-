@@ -32,4 +32,6 @@ PR45 dedicated career acceptance passed and merged. Greenhouse public job-board 
 
 PR46 CI passed and merged. Phase14 initial experimental alias-expanded matching and deterministic ranking evaluation harness added. Run node benchmarks/matching.mjs; synthetic smoke cases deliberately include aliases and cannot establish real-world superiority. No learned model, independent dataset or semantic embedding claim. CI pending; live employer feeds still unverified.
 
-PR47 CI passed and merged. Phase15 account workspace redesign adds responsive navigation, overview metric cards, consistent form and section styling, guest entry link and mobile browser acceptance. Existing guest theme and functional IDs retained. Visual inspection and CI pending; no full design certification.
+Production staging foundation: explicit HTTPS proxy configuration, absolute database path, secure cookies, disabled public registration and paid Kai, nonroot Docker image, liveness endpoint and shutdown handling. No deployment or container build verified. Provisioning, durable global quotas, encrypted volume and restore drill outstanding.
+
+PR48 original CI passed; responsive account workspace reconciled with production foundation, combined CI pending.

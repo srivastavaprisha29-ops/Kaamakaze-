@@ -7,7 +7,7 @@ async function body(req){
  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid body');return value;
 }
-export function createAccountRoutes({auth,db,origin,secure=true,generate,discovery}){
+export function createAccountRoutes({auth,db,origin,secure=true,generate,discovery,registrationEnabled=true}){
  const usage=new Map();
  if(new URL(origin).origin!==origin)throw new Error('Invalid origin');
  return async(req,res,path)=>{
@@ -21,6 +21,7 @@ export function createAccountRoutes({auth,db,origin,secure=true,generate,discove
   if(path==='/api/auth/session'&&req.method==='GET')return reply(200,{authenticated:Boolean(id),accountId:id||null});
   if(path==='/api/auth/logout'&&req.method==='POST'){auth.logout(token);res.setHeader('Set-Cookie','kaamakaze_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'+(secure?'; Secure':''));return reply(200,{ok:true});}
   if((path==='/api/auth/register'||path==='/api/auth/login')&&req.method==='POST'){
+   if(path.endsWith('/register')&&!registrationEnabled)return reply(403,{error:'Registration disabled'});
    let input;try{input=await body(req);}catch{return reply(400,{error:'Invalid request'});}
    const network=req.socket.remoteAddress||'unknown';
    if(typeof input.password!=='string'||Buffer.byteLength(input.password)<12||Buffer.byteLength(input.password)>1024)return reply(400,{error:'Invalid credentials'});

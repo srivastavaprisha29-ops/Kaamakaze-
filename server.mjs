@@ -1,3 +1,4 @@
+import {productionHeaders} from './server/production.mjs';
 import {createDiscovery} from './server/discovery/greenhouse.mjs';
 import {openWorkspaceDatabase} from './server/db/workspaces.mjs';
 import {createAuthService} from './server/auth/service.mjs';
@@ -16,7 +17,7 @@ try {
 } catch (error) {
   if (error.code !== 'ENOENT') throw new Error('Could not load .env.local.');
 }
-const {apiKey,model,port,host,environment} = readConfig();
+const {apiKey,model,port,host,environment,production} = readConfig();
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/index.html', ['index.html', 'text/html']],
@@ -44,18 +45,21 @@ const assets = new Map([
 const generate = createKaiHandler({ apiKey, model });
 
 // Opt-in local development only; public deployment remains disabled.
-let accountRoutes;
+let accountRoutes,db;
+if(production){db=openWorkspaceDatabase(production.path);accountRoutes=createAccountRoutes({db,auth:await createAuthService(db),origin:production.origin,secure:true,generate:undefined,registrationEnabled:false,discovery:createDiscovery({boards:JSON.parse(process.env.KAAMAKAZE_GREENHOUSE_BOARDS||'{}')})});}
 if(process.env.KAAMAKAZE_AUTH_LOCAL==='1'){
  if(!['127.0.0.1','::1'].includes(host)||environment==='production'||port===0)throw new Error('Local auth requires loopback and fixed port');
- const db=openWorkspaceDatabase(process.env.KAAMAKAZE_DB_PATH||':memory:');
+ db=openWorkspaceDatabase(process.env.KAAMAKAZE_DB_PATH||':memory:');
  accountRoutes=createAccountRoutes({db,auth:await createAuthService(db),origin:'http://'+(host==='::1'?'[::1]':host)+':'+port,secure:false,generate,discovery:createDiscovery({boards:JSON.parse(process.env.KAAMAKAZE_GREENHOUSE_BOARDS||'{}')})});
 }
 const server = createServer(async (req, res) => {
   try {
+  if(production)productionHeaders(res);
   const path = req.url.split('?')[0];
   observeRequest(req,res,assets.has(path) ? 'asset' : path === '/api/status' ? 'status' : path === '/api/resume' ? 'resume' : 'unknown');
+  if(req.method==='GET'&&path==='/healthz')return send(res,200,{ok:true});
   if(accountRoutes && await accountRoutes(req,res,path))return;
-  if (req.method === 'GET' && path === '/api/status') return send(res, 200, { ai: Boolean(apiKey) });
+  if (req.method === 'GET' && path === '/api/status') return send(res, 200, { ai: Boolean(apiKey)&&!accountRoutes });
   if (req.method === 'POST' && path === '/api/resume') return accountRoutes ? send(res,403,{error:'Use authenticated Kai in account mode.'}) : await generate(req, res);
   const asset = assets.get(path);
   if (req.method !== 'GET' || !asset) return send(res, 404, { error: 'Not found.' });
@@ -75,4 +79,6 @@ const server = createServer(async (req, res) => {
     else res.destroy();
   }
 });
+server.requestTimeout=30000;server.headersTimeout=15000;server.maxHeadersCount=80;
+for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>{server.close(()=>{db?.close();process.exit(0);});setTimeout(()=>process.exit(1),10000).unref();});
 server.listen(port,host,()=>console.log(JSON.stringify({event:'server_started',environment,port:server.address().port})));
