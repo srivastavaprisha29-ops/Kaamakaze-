@@ -1,3 +1,4 @@
+import {interviewQuestions,reviewAnswer,savePractice,careerAnalytics} from './career.js';
 import {saveOpportunity,matchOpportunities,careerPlan,communicationDraft} from './opportunities.js';
 import {isKaiRequest,isKaiResponse} from './contracts.js';
 import {parseResumeDocument,renderResumeDocument,serializeResumeDocument,moveSection,updateSection,addSection,sectionHeadings} from './resume-document.js';
@@ -15,7 +16,7 @@ import {createAccountEditor} from './account-editor.js';
 const client=createAccountClient();
 const editor=createAccountEditor(client,localStorage);
 let editing=false;
-function closeEditor(){if(!editing)return;editor.close();editing=false;clearCareerOutputs();$('account-opportunity-form').reset();$('account-opportunity-select').replaceChildren();$('account-opportunity-search').value='';$('account-opportunity-match').textContent='';$('account-kai-feedback').value='';closeSections();clearDocumentPreview();$('account-resume-analysis').textContent='';$('account-autosync').checked=false;$('account-autosync-status').textContent='';clearComparison();$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
+function closeEditor(){if(!editing)return;editor.close();editing=false;clearInterview();$('account-interview-history').replaceChildren();$('account-career-analytics').textContent='';clearCareerOutputs();$('account-opportunity-form').reset();$('account-opportunity-select').replaceChildren();$('account-opportunity-search').value='';$('account-opportunity-match').textContent='';$('account-kai-feedback').value='';closeSections();clearDocumentPreview();$('account-resume-analysis').textContent='';$('account-autosync').checked=false;$('account-autosync-status').textContent='';clearComparison();$('account-editor').hidden=true;$('account-json').value='';$('account-profile-form').reset();$('account-job-form').reset();$('account-job-select').replaceChildren();$('account-job-form').elements.resumeId.replaceChildren();$('account-job-search').value='';$('account-resume-form').reset();$('account-resume-select').replaceChildren();$('account-resume-body').value='';$('account-evidence-form').reset();$('account-evidence-select').replaceChildren();$('account-evidence-search').value='';for(const id of ['account-pull','account-edit'])$(id).disabled=false;}
 
 const $=id=>document.getElementById(id);
 let snapshot=null,identity=null,busy=false;
@@ -41,7 +42,7 @@ for(const [key,[label]] of Object.entries(fields)){
  const control=document.createElement(key==='name'||key==='contact'?'input':'textarea');control.name=key;control.maxLength=profileLimits[key];wrapper.append(control);$('account-profile-fields').append(wrapper);
 }
 function showWorkspace(workspace){
- renderAccountResumes(workspace);renderAccountEvidence(workspace);renderAccountJobs(workspace);renderOpportunities(workspace);
+ renderAccountResumes(workspace);renderAccountEvidence(workspace);renderAccountJobs(workspace);renderOpportunities(workspace);renderCareer(workspace);
  $('account-json').value=JSON.stringify(workspace,null,2);
  for(const key of Object.keys(fields))$('account-profile-form').elements.namedItem(key).value=workspace.profile[key]||'';
 }
@@ -177,8 +178,16 @@ $('account-opportunity-track').onclick=()=>run(async()=>{await refresh();if(!edi
 
 $('account-resume-weighted').onclick=()=>run(async()=>{await refresh();if(!editing)return;const workspace=accountWorkspace(),resume=workspace.resumes.find(r=>r.id===$('account-resume-select').value);if(!resume)return;$('account-resume-analysis').textContent=formatWeighted(weightedRequirements($('account-resume-body').value,resume.description,resume.generationBackground||Object.values(workspace.profile).join('\n')));});
 
-function clearCareerOutputs(){$('account-gap-output').textContent='';$('account-communication-text').value='';}
+function clearCareerOutputs(){clearInterview();$('account-gap-output').textContent='';$('account-communication-text').value='';}
 function selectedOpportunity(w){return (w.opportunities||[]).find(o=>o.id===$('account-opportunity-select').value);}
 $('account-gap-plan').onclick=()=>run(async()=>{await refresh();if(!editing)return;const w=accountWorkspace(),item=selectedOpportunity(w);if(!item)return;$('account-gap-output').textContent=careerPlan(item,w.profile,w.evidence||[]).map(x=>x.action).join('\n\n')||'No missing lexical terms detected. Review actual requirements manually.';});
 $('account-communication-generate').onclick=()=>run(async()=>{await refresh();if(!editing)return;const w=accountWorkspace(),item=selectedOpportunity(w);if(!item)return;if($('account-communication-text').value&&!confirm('Replace current communication draft?'))return;$('account-communication-text').value=communicationDraft(item,w.profile,w.evidence||[],$('account-communication-kind').value);});
 $('account-communication-download').onclick=()=>run(async()=>{await refresh();if(!editing)return;const body=$('account-communication-text').value;if(!body.trim())return;const url=URL.createObjectURL(new Blob([body],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='kaamakaze-communication.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+
+let interviewOpportunity=null;
+function clearInterview(){interviewOpportunity=null;$('account-interview-question').replaceChildren();$('account-interview-answer').value='';$('account-interview-feedback').textContent='';}
+function renderCareer(w){const a=careerAnalytics(w);$('account-career-analytics').textContent=['Applications: '+a.applications,'Saved opportunities: '+a.opportunities,'Resume versions: '+a.resumes,'Evidence records: '+a.evidence,'Practice answers: '+a.practice,...a.statuses.map(([k,v])=>k+': '+v)].join('\n');const select=$('account-interview-history');select.replaceChildren(new Option('Choose saved practice',''));for(const x of w.practice||[])select.append(new Option(x.question.slice(0,100),x.id));}
+$('account-interview-start').onclick=()=>run(async()=>{await refresh();if(!editing)return;const item=selectedOpportunity(accountWorkspace());if(!item)return;clearInterview();interviewOpportunity=item.id;for(const q of interviewQuestions(item))$('account-interview-question').append(new Option(q,q));});
+$('account-interview-save').onclick=()=>run(async()=>{await refresh();if(!editing||!interviewOpportunity)return;const w=accountWorkspace(),answer=$('account-interview-answer').value,question=$('account-interview-question').value;if(!w.opportunities?.some(o=>o.id===interviewOpportunity))return;const practice=savePractice(w.practice||[],interviewOpportunity,question,answer);const feedback=reviewAnswer(answer);showWorkspace(editor.edit({...w,practice}).workspace);$('account-interview-feedback').textContent='Saved. Words: '+feedback.words+'\n'+feedback.prompts.join('\n');});
+$('account-interview-history').onchange=()=>{if(!editing)return;const x=(accountWorkspace().practice||[]).find(x=>x.id===$('account-interview-history').value);$('account-interview-feedback').textContent=x?x.question+'\n\n'+x.answer:'';};
+$('account-interview-delete').onclick=()=>run(async()=>{await refresh();if(!editing||!$('account-interview-history').value||!confirm('Delete saved practice?'))return;const w=accountWorkspace();showWorkspace(editor.edit({...w,practice:(w.practice||[]).filter(x=>x.id!==$('account-interview-history').value)}).workspace);});
