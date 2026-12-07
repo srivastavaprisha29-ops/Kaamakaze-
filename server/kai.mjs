@@ -13,7 +13,7 @@ const instruction = [
   'Return a JSON object with body (the resume string) and sources (an array of exact profile field keys actually used).'
 ].join(' ');
 
-export function createKaiHandler({ apiKey, model, fetchImpl = globalThis.fetch }) {
+export function createKaiHandler({ apiKey, model, fetchImpl = globalThis.fetch, budget }) {
 let inFlight = 0;
 return async function generate(req, res) {
   if (!apiKey) return send(res, 503, { error: 'Kai AI is not configured.' });
@@ -26,6 +26,7 @@ return async function generate(req, res) {
   if (inFlight >= 3) return send(res, 429, { error: 'Kai is busy. Try again in a moment.' });
   inFlight++;
   try {
+    if (budget && !budget.reserve()) return send(res,429,{error:'Daily AI budget reservation limit reached.'});
     const upstream = await fetchImpl('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
