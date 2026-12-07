@@ -1,0 +1,16 @@
+name: Production container smoke
+on: [push, pull_request]
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t kaamakaze-ci .
+      - run: |
+          docker run -d --name career-ci -p 127.0.0.1:3000:3000 -e KAAMAKAZE_ORIGIN=https://career.example -e KAAMAKAZE_TLS_PROXY=1 kaamakaze-ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: https://career.example' -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:3000/api/auth/register)" = 403
+          test "$(docker exec career-ci id -u)" != 0
+      - if: always()
+        run: docker logs career-ci || true

@@ -1,0 +1,3 @@
+import {provision,backupDatabase,verifyDatabase} from '../server/ops.mjs';
+const [command,path,arg]=process.argv.slice(2);
+try{if(command==='provision'){if(process.stdin.isTTY)throw new Error('Supply password via protected stdin');let password='';for await(const chunk of process.stdin){password+=chunk;if(Buffer.byteLength(password)>1026)throw new Error('Password too long');}await provision(path,arg,password.replace(/\r?\n$/,''));}else if(command==='backup')await backupDatabase(path,arg);else if(command==='verify')verifyDatabase(path);else throw new Error('Unknown command');console.log('Operation completed');}catch{console.error('Operation failed; check input, permissions and database state.');process.exitCode=1;}
