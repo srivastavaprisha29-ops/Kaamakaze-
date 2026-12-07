@@ -7,7 +7,7 @@ async function body(req){
  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid body');return value;
 }
-export function createAccountRoutes({auth,db,origin,secure=true,generate,discovery,registrationEnabled=true}){
+export function createAccountRoutes({auth,db,origin,secure=true,generate,discovery,registrationEnabled=true,quota}){
  const usage=new Map();
  if(new URL(origin).origin!==origin)throw new Error('Invalid origin');
  return async(req,res,path)=>{
@@ -48,6 +48,7 @@ export function createAccountRoutes({auth,db,origin,secure=true,generate,discove
    const now=Date.now();for(const [key,v] of usage)if(v.until<=now)usage.delete(key);
    if(!usage.has(id)&&usage.size>=10000)return reply(429,{error:'Try later'});
    const entry=usage.get(id)||{count:0,until:now+3600000};if(entry.count>=10)return reply(429,{error:'Hourly account limit reached'});entry.count++;usage.set(id,entry);
+   if(quota&&!quota.reserve(id))return reply(429,{error:'Daily AI request limit reached'});
    await generate(req,res);return true;
   }
   if(path==='/api/workspace'){

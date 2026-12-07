@@ -1,0 +1,2 @@
+# Durable Kai request quota
+SQLite atomic reservations cap requests at 30 globally and 5 per account per UTC day by default. Reservations are consumed before provider invocation, including failed requests. Production Kai remains disabled. This is a request-count ceiling, not a monetary spending guarantee. Before enabling Kai, establish model pricing, input token bounds, provider-side budget controls and live acceptance. Quota records contain account IDs, not prompts; old days are removed on successful reservation.
