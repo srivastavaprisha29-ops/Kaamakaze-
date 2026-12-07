@@ -1,3 +1,4 @@
+import {createDiscovery} from './server/discovery/greenhouse.mjs';
 import {openWorkspaceDatabase} from './server/db/workspaces.mjs';
 import {createAuthService} from './server/auth/service.mjs';
 import {createAccountRoutes} from './server/auth/routes.mjs';
@@ -46,7 +47,7 @@ let accountRoutes;
 if(process.env.KAAMAKAZE_AUTH_LOCAL==='1'){
  if(!['127.0.0.1','::1'].includes(host)||environment==='production'||port===0)throw new Error('Local auth requires loopback and fixed port');
  const db=openWorkspaceDatabase(process.env.KAAMAKAZE_DB_PATH||':memory:');
- accountRoutes=createAccountRoutes({db,auth:await createAuthService(db),origin:'http://'+(host==='::1'?'[::1]':host)+':'+port,secure:false,generate});
+ accountRoutes=createAccountRoutes({db,auth:await createAuthService(db),origin:'http://'+(host==='::1'?'[::1]':host)+':'+port,secure:false,generate,discovery:createDiscovery({boards:JSON.parse(process.env.KAAMAKAZE_GREENHOUSE_BOARDS||'{}')})});
 }
 const server = createServer(async (req, res) => {
   try {

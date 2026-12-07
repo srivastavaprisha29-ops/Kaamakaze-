@@ -1,0 +1,10 @@
+// Public employer job-board API; operator explicitly configures permitted boards.
+import {isOpportunity} from '../../public/services/contracts.js';
+function plain(s){return String(s||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();}
+export function createDiscovery({boards={},fetchImpl=globalThis.fetch,now=Date.now}={}){
+ const allowed=new Map(Object.entries(boards));for(const [key,name] of allowed)if(!/^[a-zA-Z0-9_-]{1,80}$/.test(key)||typeof name!=='string'||!name.trim()||name.length>120)throw new Error('Invalid board configuration');
+ const cache=new Map(),pending=new Map();
+ async function load(key){if(!allowed.has(key))throw new Error('Unknown board');const saved=cache.get(key);if(saved&&saved.until>now())return saved.items;if(pending.has(key))return pending.get(key);
+ const work=(async()=>{const response=await fetchImpl('https://boards-api.greenhouse.io/v1/boards/'+key+'/jobs?content=true',{redirect:'error',signal:AbortSignal.timeout(10000),headers:{Accept:'application/json'}});if(!response.ok)throw new Error('Feed unavailable');const reader=response.body.getReader();let size=0;const chunks=[];try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8*1024*1024)throw new Error('Feed too large');chunks.push(value);}}finally{await reader.cancel().catch(()=>{});}const data=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!Array.isArray(data.jobs))throw new Error('Invalid feed');const items=[];for(const j of data.jobs.slice(0,500)){if(!j||typeof j!=='object')continue;const item={id:'greenhouse:'+key+':'+String(j.id),role:plain(j.title).slice(0,120),company:allowed.get(key),description:plain(j.content).slice(0,10000),url:String(j.absolute_url||''),location:plain(j.location?.name).slice(0,200),deadline:'',created:now()};if(isOpportunity(item))items.push(item);}cache.set(key,{until:now()+300000,items});return items;})();pending.set(key,work);try{return await work;}finally{pending.delete(key);}}
+ return {sources:()=>[...allowed].map(([id,name])=>({id,name})),load};
+}

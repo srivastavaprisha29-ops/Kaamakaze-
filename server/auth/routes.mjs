@@ -7,11 +7,11 @@ async function body(req){
  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid body');return value;
 }
-export function createAccountRoutes({auth,db,origin,secure=true,generate}){
+export function createAccountRoutes({auth,db,origin,secure=true,generate,discovery}){
  const usage=new Map();
  if(new URL(origin).origin!==origin)throw new Error('Invalid origin');
  return async(req,res,path)=>{
-  if(!['/api/auth/register','/api/auth/login','/api/auth/logout','/api/auth/session','/api/workspace','/api/account/resume'].includes(path))return false;
+  if(!['/api/auth/register','/api/auth/login','/api/auth/logout','/api/auth/session','/api/workspace','/api/account/resume','/api/account/discovery'].includes(path))return false;
   const reply=(status,value)=>{send(res,status,value);return true;};
   if(!['GET','POST','PUT'].includes(req.method))return reply(405,{error:'Method not allowed'});
   if(req.method!=='GET'&&req.headers.origin!==origin)return reply(403,{error:'Origin rejected'});
@@ -28,6 +28,16 @@ export function createAccountRoutes({auth,db,origin,secure=true,generate}){
    if(!result)return reply(401,{error:'Authentication request rejected'});
    if(typeof result==='string')res.setHeader('Set-Cookie',sessionCookie(result,{secure}));
    return reply(200,{ok:true});
+  }
+  if(path==='/api/account/discovery'){
+   if(req.method!=='POST')return reply(405,{error:'Method not allowed'});
+   if(!id)return reply(401,{error:'Authentication required'});
+   if(req.headers['x-workspace-account']!==id)return reply(403,{error:'Account changed'});
+   if(!discovery)return reply(503,{error:'Discovery disabled'});
+   let input;try{input=await body(req);}catch{return reply(400,{error:'Invalid request'});}
+   if(input.source===undefined)return reply(200,{sources:discovery.sources()});
+   if(!discovery.sources().some(s=>s.id===input.source))return reply(400,{error:'Unknown source'});
+   try{return reply(200,{items:await discovery.load(input.source)});}catch{return reply(502,{error:'Source unavailable'});}
   }
   if(path==='/api/account/resume'){
    if(req.method!=='POST')return reply(405,{error:'Method not allowed'});
