@@ -27,3 +27,5 @@ PR40 merged after combined CI passed. PR43 original CI passed; reconciled with m
 Interview practice and descriptive career analytics implemented on PR43 branch base. Saved answers validated and included in account sync; heuristic prompts only, no technical grading. CI and dedicated browser acceptance pending.
 
 PR43 and PR44 both regression/browser CI passed and merged. Dedicated interview acceptance now checks question generation, saved answer, analytics, remote persistence, logout clearing and relogin recovery. Analytics hardened against arbitrary imported status keys. New CI pending.
+
+PR45 dedicated career acceptance passed and merged. Greenhouse public job-board adapter added with operator-configured allowlist, authenticated discovery route, bounded response, no redirects, cache, browser ranking and review-before-save. No live boards configured or verified; mocked adapter tests pending. Configure KAAMAKAZE_GREENHOUSE_BOARDS as JSON mapping permitted board tokens to employer names after reviewing source terms. No scraping or automatic applications.
