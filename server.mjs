@@ -1,3 +1,4 @@
+import {kaiPolicy} from './server/kai-policy.mjs';
 import {openBudget,budgetSettings} from './server/budget.mjs';
 import {openQuota} from './server/quota.mjs';
 import {productionHeaders} from './server/production.mjs';
@@ -48,7 +49,7 @@ const generate = createKaiHandler({ apiKey, model });
 
 // Opt-in local development only; public deployment remains disabled.
 let accountRoutes,db,quota,budget;
-if(production){db=openWorkspaceDatabase(production.path);quota=openQuota(production.path);const settings=budgetSettings(process.env);if(settings)budget=openBudget(production.path,settings);accountRoutes=createAccountRoutes({db,auth:await createAuthService(db),origin:production.origin,secure:true,generate:undefined,quota,registrationEnabled:false,discovery:createDiscovery({boards:JSON.parse(process.env.KAAMAKAZE_GREENHOUSE_BOARDS||'{}')})});}
+if(production){db=openWorkspaceDatabase(production.path);quota=openQuota(production.path);const policy=kaiPolicy(process.env);const settings=policy?.budget||budgetSettings(process.env);if(settings)budget=openBudget(production.path,settings);accountRoutes=createAccountRoutes({db,auth:await createAuthService(db),origin:production.origin,secure:true,generate:policy?createKaiHandler({apiKey,model,budget,policy}):undefined,quota,registrationEnabled:false,discovery:createDiscovery({boards:JSON.parse(process.env.KAAMAKAZE_GREENHOUSE_BOARDS||'{}')})});}
 if(process.env.KAAMAKAZE_AUTH_LOCAL==='1'){
  if(!['127.0.0.1','::1'].includes(host)||environment==='production'||port===0)throw new Error('Local auth requires loopback and fixed port');
  db=openWorkspaceDatabase(process.env.KAAMAKAZE_DB_PATH||':memory:');
