@@ -6,7 +6,7 @@
 /** @typedef {{id:string,role:string,company:string,status:string,resumeId?:string,applied?:string,outcome?:string,timeline?:string,feedback?:string}} Application */
 /** @typedef {{id:string,category:string,title:string,claim:string,source:string,created:number,updated:number,technologies?:string,proficiency?:string,metric?:string,provenance?:string}} Evidence */
 /** @typedef {{id:string,role:string,company:string,description:string,url:string,location:string,deadline:string,created:number}} Opportunity */
-/** @typedef {{id:string,opportunityId:string,question:string,answer:string,created:number}} InterviewPractice */
+/** @typedef {{id:string,opportunityId:string,question:string,answer:string,created:number,category?:string,difficulty?:string,previousId?:string}} InterviewPractice */
 /** @typedef {{id:string,opportunityId:string,kind:string,body:string,created:number}} Communication */
 /** @typedef {{id:string,opportunityId:string,term:string,action:string,done:boolean}} LearningTask */
 /** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[],evidence?:Evidence[],opportunities?:Opportunity[],practice?:InterviewPractice[],communications?:Communication[],learning?:LearningTask[]}} Workspace */
@@ -104,7 +104,7 @@ export function isOpportunity(value){
 }
 
 /** @param {unknown} value @returns {value is InterviewPractice} */
-export function isPractice(value){return isRecord(value)&&isText(value.id)&&!!value.id&&isText(value.opportunityId)&&!!value.opportunityId&&isText(value.question)&&!!value.question.trim()&&value.question.length<=1000&&isText(value.answer)&&!!value.answer.trim()&&value.answer.length<=10000&&typeof value.created==='number'&&Number.isFinite(value.created);}
+export function isPractice(value){return isRecord(value)&&isText(value.id)&&!!value.id&&isText(value.opportunityId)&&!!value.opportunityId&&isText(value.question)&&!!value.question.trim()&&value.question.length<=1000&&isText(value.answer)&&!!value.answer.trim()&&value.answer.length<=10000&&optionalTexts(value,['category','difficulty','previousId'])&&(value.category===undefined||['behavioral','technical','situational'].some(x=>x===value.category))&&(value.difficulty===undefined||['foundation','advanced'].some(x=>x===value.difficulty))&&typeof value.created==='number'&&Number.isFinite(value.created);}
 
 /** @param {unknown} v @returns {v is Communication} */
 export function isCommunication(v){return isRecord(v)&&isText(v.id)&&!!v.id&&isText(v.opportunityId)&&!!v.opportunityId&&['cover','followup'].some(k=>k===v.kind)&&isText(v.body)&&!!v.body.trim()&&v.body.length<=30000&&typeof v.created==='number'&&Number.isFinite(v.created);}
