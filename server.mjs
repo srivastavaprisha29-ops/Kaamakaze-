@@ -27,6 +27,7 @@ const assets = new Map([
   ['/services/resume-document.js', ['services/resume-document.js', 'text/javascript']],
   ['/services/resume-review.js', ['services/resume-review.js', 'text/javascript']],
   ['/services/career.js', ['services/career.js', 'text/javascript']],
+  ['/services/matching.js', ['services/matching.js', 'text/javascript']],
   ['/services/opportunities.js', ['services/opportunities.js', 'text/javascript']],
   ['/services/ats.js', ['services/ats.js', 'text/javascript']],
   ['/services/resume.js', ['services/resume.js', 'text/javascript']],

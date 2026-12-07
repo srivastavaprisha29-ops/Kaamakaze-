@@ -1,0 +1,6 @@
+import {terms} from './ats.js';
+// Explicit aliases, not learned embeddings or verified skill equivalence.
+const aliases=[['js','javascript'],['ts','typescript'],['k8s','kubernetes'],['postgres','postgresql'],['ml','machine learning'],['nlp','natural language processing'],['ci/cd','continuous integration continuous delivery'],['cpp','c++']];
+export function concepts(text){let normalized=String(text).toLowerCase();for(const [short,long] of aliases){const escaped=short.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&');normalized=normalized.replace(new RegExp('(?<![a-z0-9])'+escaped+'(?![a-z0-9])','g'),long);}return terms(normalized);}
+export function conceptMatch(background,description){const known=new Set(concepts(background)),target=concepts(description).slice(0,500),matched=target.filter(t=>known.has(t));return {coverage:target.length?Math.round(100*matched.length/target.length):null,matched,missing:target.filter(t=>!known.has(t))};}
+export function evaluateRanking(cases,score){let reciprocal=0,top=0;for(const c of cases){const ranked=c.candidates.map((x,i)=>({i,s:score(c.background,x.description)??-1})).sort((a,b)=>b.s-a.s||a.i-b.i);const rank=ranked.findIndex(x=>c.candidates[x.i].relevant)+1;if(rank){reciprocal+=1/rank;if(rank===1)top++;}}return {cases:cases.length,mrr:cases.length?reciprocal/cases.length:0,top1:cases.length?top/cases.length:0};}
