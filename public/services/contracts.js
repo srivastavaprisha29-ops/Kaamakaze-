@@ -7,7 +7,9 @@
 /** @typedef {{id:string,category:string,title:string,claim:string,source:string,created:number,updated:number,technologies?:string,proficiency?:string,metric?:string,provenance?:string}} Evidence */
 /** @typedef {{id:string,role:string,company:string,description:string,url:string,location:string,deadline:string,created:number}} Opportunity */
 /** @typedef {{id:string,opportunityId:string,question:string,answer:string,created:number}} InterviewPractice */
-/** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[],evidence?:Evidence[],opportunities?:Opportunity[],practice?:InterviewPractice[]}} Workspace */
+/** @typedef {{id:string,opportunityId:string,kind:string,body:string,created:number}} Communication */
+/** @typedef {{id:string,opportunityId:string,term:string,action:string,done:boolean}} LearningTask */
+/** @typedef {{profile:Profile,resumes:Resume[],jobs:Application[],evidence?:Evidence[],opportunities?:Opportunity[],practice?:InterviewPractice[],communications?:Communication[],learning?:LearningTask[]}} Workspace */
 /** @typedef {Target & {profile:Profile,previous?:string,feedback?:string}} KaiRequest */
 /** @typedef {{body:string,sources:string[]}} KaiResponse */
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
@@ -46,6 +48,8 @@ function isApplication(value) {
 /** @param {unknown} value @returns {value is Workspace} */
 function isWorkspace(value) {
   return isRecord(value) && isProfile(value.profile) &&
+    (value.communications===undefined||(Array.isArray(value.communications)&&value.communications.length<=1000&&value.communications.every(isCommunication)&&new Set(value.communications.map(x=>x.id)).size===value.communications.length)) &&
+    (value.learning===undefined||(Array.isArray(value.learning)&&value.learning.length<=1000&&value.learning.every(isLearningTask)&&new Set(value.learning.map(x=>x.id)).size===value.learning.length)) &&
     (value.practice === undefined || (Array.isArray(value.practice) && value.practice.length<=1000 && value.practice.every(isPractice) && new Set(value.practice.map(x=>x.id)).size===value.practice.length)) &&
     (value.opportunities === undefined || (Array.isArray(value.opportunities) && value.opportunities.length<=1000 && value.opportunities.every(isOpportunity) && new Set(value.opportunities.map(o=>o.id)).size===value.opportunities.length)) &&
     (value.evidence === undefined || (Array.isArray(value.evidence) && value.evidence.length <= 1000 && value.evidence.every(isEvidence) && new Set(value.evidence.map(item=>item.id)).size === value.evidence.length)) &&
@@ -101,3 +105,8 @@ export function isOpportunity(value){
 
 /** @param {unknown} value @returns {value is InterviewPractice} */
 export function isPractice(value){return isRecord(value)&&isText(value.id)&&!!value.id&&isText(value.opportunityId)&&!!value.opportunityId&&isText(value.question)&&!!value.question.trim()&&value.question.length<=1000&&isText(value.answer)&&!!value.answer.trim()&&value.answer.length<=10000&&typeof value.created==='number'&&Number.isFinite(value.created);}
+
+/** @param {unknown} v @returns {v is Communication} */
+export function isCommunication(v){return isRecord(v)&&isText(v.id)&&!!v.id&&isText(v.opportunityId)&&!!v.opportunityId&&['cover','followup'].some(k=>k===v.kind)&&isText(v.body)&&!!v.body.trim()&&v.body.length<=30000&&typeof v.created==='number'&&Number.isFinite(v.created);}
+/** @param {unknown} v @returns {v is LearningTask} */
+export function isLearningTask(v){return isRecord(v)&&isText(v.id)&&!!v.id&&isText(v.opportunityId)&&!!v.opportunityId&&isText(v.term)&&!!v.term.trim()&&v.term.length<=500&&isText(v.action)&&!!v.action.trim()&&v.action.length<=4000&&typeof v.done==='boolean';}

@@ -35,3 +35,5 @@ PR46 CI passed and merged. Phase14 initial experimental alias-expanded matching 
 Production staging foundation: explicit HTTPS proxy configuration, absolute database path, secure cookies, disabled public registration and paid Kai, nonroot Docker image, liveness endpoint and shutdown handling. No deployment or container build verified. Provisioning, durable global quotas, encrypted volume and restore drill outstanding.
 
 PR48 original CI passed; responsive account workspace reconciled with production foundation, combined CI pending.
+
+PR51 and PR52 passed reported CI and merged. Persistent opportunity-linked communication versions and learning checklist added to account workspace schema, sync and backup; deterministic generation only. New CI and dedicated browser acceptance pending.
