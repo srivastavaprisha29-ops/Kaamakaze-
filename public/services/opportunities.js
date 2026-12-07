@@ -1,3 +1,4 @@
+import {isCommunication,isLearningTask} from './contracts.js';
 import {conceptMatch} from './matching.js';
 import {isOpportunity} from './contracts.js';
 import {analyzeResume} from './ats.js';
@@ -24,3 +25,7 @@ export function communicationDraft(item,profile,evidence=[],kind='cover'){
  const claims=evidence.filter(e=>analyzeResume(e.claim+' '+(e.technologies||''),item.description).matched.length).slice(0,3).map(e=>e.claim);
  return 'Dear '+item.company+' hiring team,\n\nI would like to apply for '+item.role+'.'+(matches.length?' My saved background includes relevant terms such as '+matches.slice(0,6).join(', ')+'.':'')+(claims.length?'\n\nRelevant work from my records:\n'+claims.join('\n'):'\n\n[Add a relevant example from your experience.]')+'\n\nThank you for considering my application.\n'+name;
 }
+
+export function saveCommunication(records,opportunityId,kind,body){const item={id:crypto.randomUUID(),opportunityId,kind,body:body.trim(),created:Date.now()};if(records.length>=1000||!isCommunication(item))throw new Error('Invalid communication');return [item,...records];}
+export function saveLearningPlan(records,opportunityId,plan){const next=[...records];for(const entry of plan){if(next.some(x=>x.opportunityId===opportunityId&&x.term===entry.term))continue;const task={id:crypto.randomUUID(),opportunityId,term:entry.term,action:entry.action,done:false};if(!isLearningTask(task)||next.length>=1000)throw new Error('Invalid learning task');next.push(task);}return next;}
+export function toggleLearning(records,id){if(!records.some(x=>x.id===id))throw new Error('Unknown task');return records.map(x=>x.id===id?{...x,done:!x.done}:x);}
