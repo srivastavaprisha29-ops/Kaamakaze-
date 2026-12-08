@@ -20,6 +20,7 @@ export function openWorkspaceDatabase(path=':memory:'){
    catch(error){db.exec('ROLLBACK');throw error;}
   },
   findCredential(username){return db.prepare('SELECT account_id AS id,password_hash AS hash FROM credentials WHERE username=?').get(username)||null;},
+  findCredentialById(id){return db.prepare('SELECT account_id AS id,password_hash AS hash FROM credentials WHERE account_id=?').get(account(id))||null;},
   createAccount(id){db.prepare('INSERT INTO accounts(id) VALUES (?)').run(account(id));},
   read(id){const row=db.prepare('SELECT revision,payload FROM workspaces WHERE account_id=?').get(account(id));return row?{revision:row.revision,workspace:JSON.parse(row.payload)}:null;},
   write(id,expectedRevision,workspace){
