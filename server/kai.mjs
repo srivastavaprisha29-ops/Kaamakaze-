@@ -13,7 +13,7 @@ const instruction = [
   'Return a JSON object with body (the resume string) and sources (an array of exact profile field keys actually used).'
 ].join(' ');
 
-export function createKaiHandler({ apiKey, model, fetchImpl = globalThis.fetch, budget }) {
+export function createKaiHandler({ apiKey, model, fetchImpl = globalThis.fetch, budget, policy }) {
 let inFlight = 0;
 return async function generate(req, res) {
   if (!apiKey) return send(res, 503, { error: 'Kai AI is not configured.' });
@@ -23,6 +23,7 @@ return async function generate(req, res) {
   } catch (error) {
     return send(res, 400, { error: error instanceof SyntaxError ? 'Invalid JSON.' : error.message });
   }
+  if(policy && Buffer.byteLength(instruction+JSON.stringify(input),'utf8')>policy.maxInputBytes)return send(res,400,{error:'Input exceeds production AI limit.'});
   if (inFlight >= 3) return send(res, 429, { error: 'Kai is busy. Try again in a moment.' });
   inFlight++;
   try {
@@ -35,7 +36,7 @@ return async function generate(req, res) {
         model,
         store: false,
         response_format: { type: 'json_object' },
-        max_completion_tokens: 2500,
+        max_completion_tokens: policy?.maxOutputTokens ?? 2500,
         messages: [{ role: 'system', content: instruction }, { role: 'user', content: JSON.stringify(input) }]
       })
     });
