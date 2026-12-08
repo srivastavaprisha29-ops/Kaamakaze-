@@ -41,3 +41,5 @@ PR51 and PR52 passed reported CI and merged. Persistent opportunity-linked commu
 Experimental corpus-fitted TF-IDF cosine baseline added with deterministic tests and synthetic ranking comparison. Not semantic embeddings, not independently validated, not enabled in user-facing matching. Real labeled evaluation and semantic model remain outstanding.
 
 PR53–56 reported regression/browser/container CI passed and merged. Dedicated cross-feature career persistence browser test added; pending CI. Release blockers: production hosting/HTTPS/volume/restore drill; approved AI cost bounds and live provider test; live authorized feed; privacy retention and self-service deletion; independent ML evaluation; full roadmap acceptance. No verified public deployment.
+
+PR57–61 reported all CI passed and merged. Resume submission preflight added as advisory checklist; CI pending. Live deployment and AI provider acceptance remain outstanding.
