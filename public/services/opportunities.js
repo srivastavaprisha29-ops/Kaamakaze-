@@ -1,5 +1,5 @@
 import {isCommunication,isLearningTask} from './contracts.js';
-import {conceptMatch} from './matching.js';
+import {conceptMatch,fitVectorMatcher} from './matching.js';
 import {isOpportunity} from './contracts.js';
 import {analyzeResume} from './ats.js';
 import {evidenceNotes} from './evidence.js';
@@ -11,7 +11,8 @@ export function saveOpportunity(records,input,id){
 }
 export function matchOpportunities(records,profile,evidence=[],query='',mode='lexical'){
  const background=[...Object.values(profile),evidenceNotes(evidence)].join('\n'),q=query.trim().toLowerCase();
- return records.filter(o=>[o.role,o.company,o.location,o.description].join(' ').toLowerCase().includes(q)).map(item=>({item,analysis:mode==='concept'?conceptMatch(background,item.description):analyzeResume(background,item.description)})).sort((a,b)=>(b.analysis.coverage??-1)-(a.analysis.coverage??-1)||b.item.created-a.item.created);
+ const vector=mode==='vector'&&records.length?fitVectorMatcher(records.map(o=>o.description)):null;
+ return records.filter(o=>[o.role,o.company,o.location,o.description].join(' ').toLowerCase().includes(q)).map(item=>({item,analysis:mode==='concept'||vector?{...conceptMatch(background,item.description),...(vector?{similarity:vector.score(background,item.description)}:{})}:analyzeResume(background,item.description)})).sort((a,b)=>(b.analysis.similarity??b.analysis.coverage??-1)-(a.analysis.similarity??a.analysis.coverage??-1)||b.item.created-a.item.created);
 }
 
 export function careerPlan(item,profile,evidence=[]){
