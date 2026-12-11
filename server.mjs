@@ -1,3 +1,4 @@
+import {createSemanticRanker} from './server/semantic.mjs';
 import {kaiPolicy} from './server/kai-policy.mjs';
 import {openBudget,budgetSettings} from './server/budget.mjs';
 import {openQuota} from './server/quota.mjs';
@@ -53,7 +54,7 @@ if(production){db=openWorkspaceDatabase(production.path);quota=openQuota(product
 if(process.env.KAAMAKAZE_AUTH_LOCAL==='1'){
  if(!['127.0.0.1','::1'].includes(host)||environment==='production'||port===0)throw new Error('Local auth requires loopback and fixed port');
  db=openWorkspaceDatabase(process.env.KAAMAKAZE_DB_PATH||':memory:');
- accountRoutes=createAccountRoutes({db,auth:await createAuthService(db),origin:'http://'+(host==='::1'?'[::1]':host)+':'+port,secure:false,generate,discovery:createDiscovery({boards:JSON.parse(process.env.KAAMAKAZE_GREENHOUSE_BOARDS||'{}')})});
+ accountRoutes=createAccountRoutes({db,auth:await createAuthService(db),origin:'http://'+(host==='::1'?'[::1]':host)+':'+port,secure:false,generate,semantic:createSemanticRanker(process.env.KAAMAKAZE_SEMANTIC_MODEL_DIR),discovery:createDiscovery({boards:JSON.parse(process.env.KAAMAKAZE_GREENHOUSE_BOARDS||'{}')})});
 }
 const server = createServer(async (req, res) => {
   try {

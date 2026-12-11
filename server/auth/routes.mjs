@@ -7,11 +7,11 @@ async function body(req){
  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid body');return value;
 }
-export function createAccountRoutes({auth,db,origin,secure=true,generate,discovery,registrationEnabled=true,quota}){
+export function createAccountRoutes({auth,db,origin,secure=true,generate,discovery,registrationEnabled=true,quota,semantic}){
  const usage=new Map();
  if(new URL(origin).origin!==origin)throw new Error('Invalid origin');
  return async(req,res,path)=>{
-  if(!['/api/auth/register','/api/auth/login','/api/auth/logout','/api/auth/session','/api/auth/delete','/api/workspace','/api/account/resume','/api/account/discovery'].includes(path))return false;
+  if(!['/api/auth/register','/api/auth/login','/api/auth/logout','/api/auth/session','/api/auth/delete','/api/workspace','/api/account/resume','/api/account/discovery','/api/account/semantic'].includes(path))return false;
   const reply=(status,value)=>{send(res,status,value);return true;};
   if(!['GET','POST','PUT'].includes(req.method))return reply(405,{error:'Method not allowed'});
   if(req.method!=='GET'&&req.headers.origin!==origin)return reply(403,{error:'Origin rejected'});
@@ -32,6 +32,14 @@ export function createAccountRoutes({auth,db,origin,secure=true,generate,discove
   }
   if(path==='/api/auth/delete'){
    if(req.method!=='POST')return reply(405,{error:'Method not allowed'});if(!id)return reply(401,{error:'Authentication required'});if(req.headers['x-workspace-account']!==id)return reply(403,{error:'Account changed'});let input;try{input=await body(req);}catch{return reply(400,{error:'Invalid request'});}if(input.confirmation!=='DELETE ACCOUNT'||typeof input.password!=='string'||Buffer.byteLength(input.password)<12||Buffer.byteLength(input.password)>1024)return reply(400,{error:'Explicit confirmation and password required'});if(!await auth.deleteAccount(id,input.password,req.socket.remoteAddress||'unknown'))return reply(403,{error:'Deletion rejected'});res.setHeader('Set-Cookie','kaamakaze_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'+(secure?'; Secure':''));return reply(200,{ok:true});
+  }
+  if(path==='/api/account/semantic'){
+   if(req.method!=='POST')return reply(405,{error:'Method not allowed'});
+   if(!id)return reply(401,{error:'Authentication required'});
+   if(req.headers['x-workspace-account']!==id)return reply(403,{error:'Account changed'});
+   if(!semantic)return reply(503,{error:'Local semantic model unavailable'});
+   let input;try{input=await body(req);}catch{return reply(400,{error:'Invalid request'});}
+   try{const scores=await semantic(input);if(auth.authenticate(token)!==id)return reply(401,{error:'Session changed'});return reply(200,{scores});}catch{return reply(503,{error:'Semantic inference unavailable or input exceeds limits'});}
   }
   if(path==='/api/account/discovery'){
    if(req.method!=='POST')return reply(405,{error:'Method not allowed'});
