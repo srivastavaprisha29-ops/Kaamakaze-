@@ -1,0 +1,32 @@
+name: Semantic model acceptance
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/**'
+      - '.github/workflows/semantic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+      - run: pip install -r benchmarks/requirements-semantic.txt
+      - run: python benchmarks/semantic_acceptance.py
+      - run: node benchmarks/evaluate.mjs > baseline-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matching-evaluation
+          path: |
+            semantic-results.json
+            baseline-results.json
+            semantic-environment.txt
