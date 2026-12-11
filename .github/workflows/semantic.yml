@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'benchmarks/**'
+      - 'server/**'
+      - 'server.mjs'
       - '.github/workflows/semantic.yml'
   workflow_dispatch:
 permissions:
@@ -22,6 +24,10 @@ jobs:
       - run: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
       - run: pip install -r benchmarks/requirements-semantic.txt
       - run: python benchmarks/semantic_acceptance.py
+      - name: Authenticated real-model HTTP acceptance
+        run: |
+          export KAAMAKAZE_SEMANTIC_MODEL_DIR="$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("sentence-transformers/all-MiniLM-L6-v2", revision="c9745ed1d9f207416be6d2e6f8de32d1f16199bf", local_files_only=True))')"
+          node --test benchmarks/semantic-http.mjs
       - run: node benchmarks/evaluate.mjs > baseline-results.json
       - uses: actions/upload-artifact@v4
         with:
