@@ -1,0 +1,221 @@
+{
+  "provenance": "Author-generated synthetic cases; not independent human labels or real hiring outcomes.",
+  "cases": [
+    {
+      "id": "case-1",
+      "background": "Python pandas SQL data cleaning",
+      "candidates": [
+        {
+          "description": "Data analyst SQL pandas",
+          "relevant": true
+        },
+        {
+          "description": "Frontend React CSS",
+          "relevant": false
+        },
+        {
+          "description": "Network routing BGP",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "case-2",
+      "background": "Linux TCP/IP firewall packet analysis",
+      "candidates": [
+        {
+          "description": "Graphic design typography",
+          "relevant": false
+        },
+        {
+          "description": "Accounting payroll",
+          "relevant": false
+        },
+        {
+          "description": "Network security firewall TCP/IP",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "case-3",
+      "background": "JavaScript React accessibility",
+      "candidates": [
+        {
+          "description": "Mechanical CAD",
+          "relevant": false
+        },
+        {
+          "description": "Frontend React JavaScript",
+          "relevant": true
+        },
+        {
+          "description": "Database administration Oracle",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "case-4",
+      "background": "PyTorch image classification model evaluation",
+      "candidates": [
+        {
+          "description": "Computer vision PyTorch classification",
+          "relevant": true
+        },
+        {
+          "description": "Retail sales",
+          "relevant": false
+        },
+        {
+          "description": "Civil engineering surveying",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "case-5",
+      "background": "K8s Docker infrastructure monitoring",
+      "candidates": [
+        {
+          "description": "Content writing editing",
+          "relevant": false
+        },
+        {
+          "description": "Financial audit",
+          "relevant": false
+        },
+        {
+          "description": "Kubernetes container infrastructure",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "case-6",
+      "background": "Postgres query optimization SQL",
+      "candidates": [
+        {
+          "description": "Recruitment sourcing",
+          "relevant": false
+        },
+        {
+          "description": "PostgreSQL SQL performance",
+          "relevant": true
+        },
+        {
+          "description": "Mobile UI illustration",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "case-7",
+      "background": "NLP text classification Python",
+      "candidates": [
+        {
+          "description": "Natural language processing text classification",
+          "relevant": true
+        },
+        {
+          "description": "Electrical wiring",
+          "relevant": false
+        },
+        {
+          "description": "Event management",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "case-8",
+      "background": "C++ embedded firmware microcontrollers",
+      "candidates": [
+        {
+          "description": "Social media marketing",
+          "relevant": false
+        },
+        {
+          "description": "Legal research",
+          "relevant": false
+        },
+        {
+          "description": "Embedded C++ firmware",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "case-9",
+      "background": "Figma typography visual design",
+      "candidates": [
+        {
+          "description": "Linux server administration",
+          "relevant": false
+        },
+        {
+          "description": "Visual design typography Figma",
+          "relevant": true
+        },
+        {
+          "description": "Python data pipelines",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "case-10",
+      "background": "Java Spring REST APIs",
+      "candidates": [
+        {
+          "description": "Java Spring API development",
+          "relevant": true
+        },
+        {
+          "description": "Fashion merchandising",
+          "relevant": false
+        },
+        {
+          "description": "Drone mechanical assembly",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "case-11",
+      "background": "Statistics regression experimental design",
+      "candidates": [
+        {
+          "description": "Warehouse logistics",
+          "relevant": false
+        },
+        {
+          "description": "HTML CSS styling",
+          "relevant": false
+        },
+        {
+          "description": "Statistical regression experiment analysis",
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "case-12",
+      "background": "Git CI/CD automated testing",
+      "candidates": [
+        {
+          "description": "Accounting bookkeeping",
+          "relevant": false
+        },
+        {
+          "description": "Continuous integration continuous delivery automated testing",
+          "relevant": true
+        },
+        {
+          "description": "Customer support",
+          "relevant": false
+        }
+      ]
+    }
+  ]
+}
