@@ -5,6 +5,8 @@ on:
       - 'benchmarks/**'
       - 'server/**'
       - 'server.mjs'
+      - 'public/services/account-panel.js'
+      - 'e2e/semantic.spec.mjs'
       - '.github/workflows/semantic.yml'
   workflow_dispatch:
 permissions:
@@ -28,6 +30,12 @@ jobs:
         run: |
           export KAAMAKAZE_SEMANTIC_MODEL_DIR="$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("sentence-transformers/all-MiniLM-L6-v2", revision="c9745ed1d9f207416be6d2e6f8de32d1f16199bf", local_files_only=True))')"
           node --test benchmarks/semantic-http.mjs
+      - name: Browser model acceptance
+        run: |
+          export KAAMAKAZE_SEMANTIC_MODEL_DIR="$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download("sentence-transformers/all-MiniLM-L6-v2", revision="c9745ed1d9f207416be6d2e6f8de32d1f16199bf", local_files_only=True))')"
+          npm install --no-save --package-lock=false @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
+          npx playwright test e2e/semantic.spec.mjs
       - run: node benchmarks/evaluate.mjs > baseline-results.json
       - uses: actions/upload-artifact@v4
         with:
