@@ -1,7 +1,7 @@
 import {interviewQuestions,reviewAnswer,savePractice,careerAnalytics,structuredQuestions,saveStructuredPractice,progressAnalytics} from './career.js';
 import {saveOpportunity,matchOpportunities,careerPlan,communicationDraft,saveCommunication,saveLearningPlan,toggleLearning} from './opportunities.js';
 import {isKaiRequest,isKaiResponse} from './contracts.js';
-import {parseResumeDocument,renderResumeDocument,serializeResumeDocument,moveSection,updateSection,addSection,sectionHeadings,exportResumeHTML,exportResumeDOCX} from './resume-document.js';
+import {parseResumeDocument,renderResumeDocument,serializeResumeDocument,moveSection,updateSection,addSection,sectionHeadings,exportResumeHTML,exportResumeDOCX,exportResumePDF} from './resume-document.js';
 import {compareVersions,inspectResume,formatReview,releaseChecklist,formatChecklist} from './resume-review.js';
 import {analyzeResume,formatAnalysis,weightedRequirements,formatWeighted} from './ats.js';
 import {createAccountClient} from './account.js';
@@ -218,3 +218,5 @@ $('account-resume-preflight').onclick=()=>run(async()=>{await refresh();if(!edit
 $('account-resume-html').onclick=()=>run(async()=>{await refresh();if(!editing||!$('account-resume-select').value)return;const body=$('account-resume-body').value;if(!body.trim())return;const html=exportResumeHTML(parseResumeDocument(body),$('account-resume-template').value);const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='resume.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 
 $('account-resume-docx').onclick=()=>run(async()=>{await refresh();if(!editing||!$('account-resume-select').value)return;const body=$('account-resume-body').value;if(!body.trim())return;const url=URL.createObjectURL(exportResumeDOCX(parseResumeDocument(body)));const a=document.createElement('a');a.href=url;a.download='resume.docx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+
+$('account-resume-pdf').onclick=()=>run(async()=>{await refresh();if(!editing||!$('account-resume-select').value)return;const body=$('account-resume-body').value;if(!body.trim())return;if(/[^\x20-\x7e\r\n]/.test(body)){alert('For Unicode text use Print / Save as PDF.');return;}const url=URL.createObjectURL(exportResumePDF(parseResumeDocument(body)));const a=document.createElement('a');a.href=url;a.download='resume.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
