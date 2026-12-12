@@ -1,0 +1,30 @@
+name: Semantic production container acceptance
+on:
+  pull_request:
+    paths:
+      - 'Dockerfile.semantic'
+      - 'compose.semantic.yaml'
+      - 'server/**'
+      - 'server.mjs'
+      - 'benchmarks/**'
+      - '.github/workflows/semantic-container.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f Dockerfile.semantic -t kaamakaze-semantic .
+      - name: Provision pinned model
+        run: |
+          mkdir -p "$PWD/model"
+          chmod 777 "$PWD/model"
+          docker run --rm -v "$PWD/model:/model" -e HF_HUB_OFFLINE=0 -e TRANSFORMERS_OFFLINE=0 kaamakaze-semantic python3 -c "from huggingface_hub import snapshot_download; snapshot_download('sentence-transformers/all-MiniLM-L6-v2',revision='c9745ed1d9f207416be6d2e6f8de32d1f16199bf',local_dir='/model',allow_patterns=['*.json','*.txt','*.safetensors','1_Pooling/*'])"
+      - name: Offline resource-bounded inference
+        run: |
+          docker run --rm --network none --memory 1536m --cpus 2 --pids-limit 128 -v "$PWD/model:/model:ro" kaamakaze-semantic node --input-type=module -e 'import assert from "node:assert/strict"; import {createSemanticRanker} from "./server/semantic.mjs"; const rank=createSemanticRanker("/model"); try { const input={background:"Python SQL software development",candidates:["Python SQL developer","French pastry chef"]}; const a=await rank(input); const start=performance.now(); const b=await rank(input); assert.ok(a[0]>a[1]); assert.deepEqual(a,b); console.log(JSON.stringify({warmMs:performance.now()-start,scores:b})); } finally {rank.close();}'
+      - name: Validate compose override
+        run: KAAMAKAZE_DOMAIN=example.com KAAMAKAZE_MODEL_PATH="$PWD/model" docker compose -f compose.yaml -f compose.semantic.yaml config --quiet

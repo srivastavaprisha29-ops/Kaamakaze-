@@ -1,0 +1,13 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.semantic
+    environment:
+      KAAMAKAZE_SEMANTIC_ENABLED: "1"
+      KAAMAKAZE_SEMANTIC_MODEL_DIR: /model
+    volumes:
+      - ${KAAMAKAZE_MODEL_PATH:?Set absolute local model directory}:/model:ro
+    mem_limit: 1536m
+    cpus: 2
+    pids_limit: 128
